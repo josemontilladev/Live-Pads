@@ -10,6 +10,9 @@ import { getCurrentSong, getTrackAudio, getCurrentType } from '../audio/trackPla
 import { getServiceSongs, peekNextServiceSong, serviceNextSong, getEffectiveKey } from '../data/service.js';
 import { markersFor } from '../data/markers.js';
 import { isSounding } from '../state/performing.js';
+import { getActiveKey, getPreparedPadKey } from '../state/store.js';
+
+let hooks = {};
 
 const KEY = 'livepads.miniPlayer';
 export const miniPlayerOn = () => { try { return localStorage.getItem(KEY) !== '0'; } catch (_) { return true; } };
@@ -37,7 +40,13 @@ function publish() {
     key: song ? (getEffectiveKey(song) || song.key || '') : '',
     section, next: next && (!song || String(next.id) !== String(song.id)) ? next.title : '', hasNext: !!next,
     t, dur: a && Number.isFinite(a.duration) ? a.duration : 0,
-    playing: !!(a && !a.paused) || isSounding(),
+    // El botón grande es SOLO la canción (antes, con el pad sonando y la canción en pausa,
+    // salía «Pausa» y no había cómo parar el pad desde aquí).
+    playing: !!(a && !a.paused),
+    sounding: !!(a && !a.paused) || isSounding(),
+    hasSong: !!song,
+    pad: { key: getActiveKey() || getPreparedPadKey() || '', on: !!getActiveKey() },
+    click: { on: !!(hooks.clickOn && hooks.clickOn()), can: !!hooks.clickToggle },
     colors: colors(),
   };
   // Sin cambios (salvo el tiempo) no se manda nada.
@@ -47,15 +56,18 @@ function publish() {
   api.miniState(st);
 }
 
-export function initMiniPlayer() {
+export function initMiniPlayer(h = {}) {
+  hooks = h || {};
   const api = window.electronAPI;
   if (!api?.miniState) return;
   whilePlaying(publish, 1000, { idleMs: 4000 });
   window.addEventListener('livepads:track-loaded', () => setTimeout(publish, 300));
   window.addEventListener('livepads:track-cleared', () => setTimeout(publish, 100));
   api.onMiniCmd?.((cmd) => {
-    if (cmd === 'toggle') document.getElementById('tp-play-btn')?.click();
+    if (cmd === 'toggle') { if (hooks.songToggle) hooks.songToggle(); else document.getElementById('tp-play-btn')?.click(); }
     else if (cmd === 'next') serviceNextSong();
+    else if (cmd === 'pad') hooks.padToggle && hooks.padToggle();
+    else if (cmd === 'click') hooks.clickToggle && hooks.clickToggle();
     setTimeout(publish, 150);
   });
   publish();

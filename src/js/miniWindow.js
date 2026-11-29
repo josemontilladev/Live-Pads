@@ -11,6 +11,18 @@ function paint() {
   $('sub').innerHTML = sub;
   $('icon').innerHTML = st.playing ? PAUSE : PLAY;
   document.querySelector('[data-cmd="next"]').disabled = !st.hasNext;
+  // El botón grande es la canción: sin canción cargada no hace nada.
+  document.querySelector('[data-cmd="toggle"]').disabled = st.hasSong === false;
+  // Pad: su tono, encendido si suena; sin pad preparado no hay nada que lanzar.
+  const pad = st.pad || {}, pb = $('pad');
+  pb.setAttribute('aria-pressed', String(!!pad.on));
+  pb.disabled = !pad.key;
+  $('padkey').textContent = pad.key ? `Pad ${pad.key}` : 'Pad';
+  pb.title = pad.on ? `Parar el pad (${pad.key})` : pad.key ? `Lanzar el pad en ${pad.key}` : 'No hay pad preparado';
+  const ck = st.click || {}, cb = $('click');
+  cb.setAttribute('aria-pressed', String(!!ck.on));
+  cb.disabled = ck.can === false;
+  cb.title = ck.on ? 'Parar el clic' : 'Encender el clic';
   const t = st.playing ? Math.min(st.dur || 0, st.t + (Date.now() - at) / 1000) : st.t;
   $('time').textContent = `${fmt(t)} / ${fmt(st.dur)}`;
   $('bar').style.width = st.dur ? `${Math.min(100, (100 * t) / st.dur)}%` : '0';

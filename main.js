@@ -3122,15 +3122,17 @@ function analysisMono({ token, mono } = {}) {
 // ella devuelve las órdenes (mini-cmd), que hace la interfaz principal.
 let miniWin = null, miniState = null, miniDismissed = false;
 const miniOn = () => !!(miniState && miniState.enabled !== false);
+// ¿Suena algo? (la canción, el pad o el clic: cualquiera abre el reproductor al minimizar)
+const miniSounding = () => !!(miniState && (miniState.sounding || miniState.playing));
 function openMini() {
   if (miniWin && !miniWin.isDestroyed()) { miniWin.showInactive(); return; }
   const { screen } = require('electron');
   const wa = screen.getDisplayMatching(mainWindow.getBounds()).workArea;
-  const W = 340, H = 104;
+  const W = 470, H = 64;
   miniWin = new BrowserWindow({
     width: W, height: H, x: wa.x + wa.width - W - 16, y: wa.y + wa.height - H - 16,
     frame: false, resizable: false, minimizable: false, maximizable: false, fullscreenable: false,
-    alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: '#101014', title: 'LivePads',
+    alwaysOnTop: true, skipTaskbar: true, show: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, title: 'LivePads',
     icon: path.join(__dirname, 'src/assets/icon.ico'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, devTools: !app.isPackaged },
   });
@@ -3144,7 +3146,7 @@ ipcMain.on('mini-state', (_e, s) => {
   miniState = s || null;
   if (miniWin && !miniWin.isDestroyed()) miniWin.webContents.send('mini-state', miniState);
   // Empieza a sonar con la app minimizada (p. ej. desde un pedal): aparece.
-  else if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isMinimized() && miniOn() && miniState.playing && !miniDismissed) openMini();
+  else if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isMinimized() && miniOn() && miniSounding() && !miniDismissed) openMini();
 });
 ipcMain.on('mini-cmd', (_e, cmd) => {
   if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -3155,7 +3157,7 @@ ipcMain.on('mini-cmd', (_e, cmd) => {
 app.whenReady().then(() => {
   const hook = () => {
     if (!mainWindow || mainWindow.isDestroyed()) { setTimeout(hook, 500); return; }
-    mainWindow.on('minimize', () => { miniDismissed = false; if (miniOn() && miniState.playing) openMini(); });
+    mainWindow.on('minimize', () => { miniDismissed = false; if (miniOn() && miniSounding()) openMini(); });
     mainWindow.on('restore', closeMini);
     mainWindow.on('focus', closeMini);
     mainWindow.on('closed', closeMini);

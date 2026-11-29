@@ -309,19 +309,8 @@ function textW(n) {
 // acordes, y forzando a recalcular la maquetación de la página cada vez).
 let renderRaf = 0;
 
-/**
- * Una fila sin solapes: marca label=true en los acordes cuyo nombre se escribe.
- * items: [{ x, tw, s:{s,e} }]. Primero los que más duran; un nombre se escribe si
- * no pisa a otro ya escrito (6 px de aire: el que suena lleva fondo).
- */
-export function placeLabels(items) {
-  const placed = [];
-  items.slice().sort((p, q) => ((q.s.e - q.s.s) - (p.s.e - p.s.s)) || (p.x - q.x)).forEach((it) => {
-    const a = it.x, b = it.x + it.tw + 6;
-    if (placed.every(([pa, pb]) => b <= pa || a >= pb)) { placed.push([a, b]); it.label = true; }
-  });
-  return items;
-}
+import { placeLabels } from './chordLabelsCore.js';
+export { placeLabels };
 
 export function render() {
   if (renderRaf) return;
@@ -348,8 +337,8 @@ function renderNow() {
   placeLabels(items);
   let html = '';
   for (const it of items) {
-    const { s, i, n, label } = it;
-    html += `<span class="sw-ch${label ? '' : ' no-label'}${s.guess ? ' is-guess' : ''}" data-i="${i}" data-t="${s.s}" data-n="${esc(n)}" style="left:${(s.s / d) * 100}%" title="${esc(n)} · ${Math.floor(s.s / 60)}:${String(Math.floor(s.s % 60)).padStart(2, '0')}${s.guess ? ' (detectado)' : s.n ? ' (de la letra)' : ''}">${esc(n)}</span>`;
+    const { s, i, n, label, compact } = it;
+    html += `<span class="sw-ch${label ? '' : ' no-label'}${compact ? ' is-compact' : ''}${s.guess ? ' is-guess' : ''}" data-i="${i}" data-t="${s.s}" data-n="${esc(n)}" style="left:${(s.s / d) * 100}%" title="${esc(n)} · ${Math.floor(s.s / 60)}:${String(Math.floor(s.s % 60)).padStart(2, '0')}${s.guess ? ' (detectado)' : s.n ? ' (de la letra)' : ''}">${esc(n)}</span>`;
   }
   lane.classList.remove('two-rows');
   lane.innerHTML = html || '<span class="sw-ch-msg">No se encontraron acordes claros.</span>';

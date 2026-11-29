@@ -13,6 +13,8 @@
 #seq-wave.chords-from-song .sw-ch:not(.no-label) { color: var(--text); }
 #seq-wave.chords-from-song .sw-ch.is-guess:not(.no-label) { color: var(--text-muted); opacity: .6; font-style: italic; }
 .sw-ch.no-label { color: transparent; padding: 0; width: 0; }
+/* Sin aire para el nombre completo: compacto (letra menor, sin relleno) en vez de esconderlo. */
+.sw-ch.is-compact { padding: 0 0 0 2px; font-size: 10px; letter-spacing: -.02em; }
 .sw-ch.is-current:not(.no-label) { z-index: 2; background: var(--accent); color: var(--on-accent); border-left-color: var(--accent); border-radius: 3px; }
 /* Un acorde sin sitio para su nombre: al sonar se marca con una raya, sin
    ensancharse (antes tapaba a los vecinos). */
