@@ -18,6 +18,12 @@ export function assignFromYoutube(song, onAssigned) {
   showDialog('Audio desde YouTube', 'Pega el enlace de YouTube…', (url) => descargar(song, onAssigned, url));
 }
 
+/** Igual que assignFromYoutube pero con el enlace ya conocido (p. ej. pegado al crear la canción). */
+export function downloadYoutubeInto(song, url, onAssigned) {
+  if (!navigator.onLine) { window.showToast?.('Necesitas internet para descargar de YouTube.', 'warning'); return Promise.resolve(); }
+  return descargar(song, onAssigned, url);
+}
+
 // YouTube exige cuenta para muchas subidas oficiales de sellos. Cuando pasa, en
 // vez de dejar al usuario con un mensaje muerto se le ofrece conectar su cuenta
 // dentro de la app (una sola vez) y se reintenta la MISMA descarga, sin que

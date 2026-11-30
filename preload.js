@@ -64,6 +64,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   exportMidiMap: (maps) => ipcRenderer.invoke('export-midi-map', maps),
   importMidiMap: () => ipcRenderer.invoke('import-midi-map'),
   fetchChordUrl: (url) => ipcRenderer.invoke('fetch-chord-url', url),
+  searchChords: (q) => ipcRenderer.invoke('search-chords', q),
+  youtubeInfo: (url) => ipcRenderer.invoke('youtube-info', url),
   companionStart: () => ipcRenderer.invoke('companion-start'),
   companionStop: () => ipcRenderer.invoke('companion-stop'),
   companionAllowFirewall: () => ipcRenderer.invoke('companion-allow-firewall'),
