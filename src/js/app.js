@@ -458,6 +458,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Respaldo entre 2 PCs (live/redundancy.js): tarjeta en Ajustes → Audio y chip en la cabecera.
   q('#btn-redundancy')?.addEventListener('click', () => import('./live/redundancy.js').then((m) => m.openRedundancyPanel()));
   q('#btn-lib-analyze')?.addEventListener('click', () => import('./ui/libraryAnalyze.js').then((m) => m.openLibraryAnalyze()));   // analizar toda la librería en cola
+  q('#btn-song-review')?.addEventListener('click', () => import('./ui/songReview.js').then((m) => m.openSongReview()));   // canciones por revisar
   import('./live/redundancy.js').then((m) => {
     const paintCard = () => { const el = q('#red-card-state'); if (el) el.textContent = m.redundancyInfo().text; };
     m.onRedundancyChange(paintCard); paintCard();
@@ -1427,6 +1428,7 @@ function spotlightProviderItems() {
   items.push({ id: 'tool:livetouch', kind: 'panel', label: 'Vista de directo táctil (secciones y controles grandes)', sub: 'Herramienta', search: 'tactil táctil tablet pantalla directo vivo botones grandes secciones saltar', run: () => import('./ui/liveTouch.js').then((m) => m.openLiveTouch()) });
   items.push({ id: 'cmd:planb', kind: 'command', label: 'Plan B: pad y click al instante', sub: 'Si la secuencia falla', search: 'plan b falla secuencia emergencia pad click rescate', run: () => window.__lpPlanB && window.__lpPlanB.toggle() });
   items.push({ id: 'tool:redundancy', kind: 'panel', label: 'Respaldo entre 2 PCs (si el principal falla, suena el otro)', sub: 'Herramienta', search: 'respaldo redundancia backup dos pc portatil segundo equipo falla relevo principal', run: () => import('./live/redundancy.js').then((m) => m.openRedundancyPanel()) });
+  items.push({ id: 'tool:songreview', kind: 'panel', label: 'Canciones por revisar (letra, secciones, tono y BPM)', sub: 'Herramienta', search: 'revisar pendientes canciones falta letra sincronizar secciones tono bpm dudoso arreglar', run: () => import('./ui/songReview.js').then((m) => m.openSongReview()) });
   items.push({ id: 'tool:libanalyze', kind: 'panel', label: 'Analizar toda la librería (pulsos, acordes, secciones y volumen)', sub: 'Herramienta', search: 'analizar libreria librería toda lote cola pulsos acordes secciones volumen preparar', run: () => import('./ui/libraryAnalyze.js').then((m) => m.openLibraryAnalyze()) });
   items.push({ id: 'tool:suggest', kind: 'panel', label: 'Armar el servicio con ayuda (ordenar o sugerir canciones)', sub: 'Herramienta', search: 'sugerir sugerencias armar setlist servicio orden fluir tono tempo tema canciones ayuda', run: () => import('./ui/setlistSuggest.js').then((m) => m.openSetlistSuggest()) });
   items.push({ id: 'tool:import-list', kind: 'panel', label: 'Importar un setlist desde una foto, PDF o texto', sub: 'Herramienta', search: 'importar foto imagen pdf texto whatsapp lista setlist ocr leer captura', run: () => import('./ui/setlistImport.js').then((m) => m.openSetlistImport()) });

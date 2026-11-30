@@ -25,7 +25,7 @@ import { downloadYoutubeInto } from './audioLoadMenu.js';
 const FUENTES = 'cifraclub.com · lacuerda.net';
 
 // BPM y tono escuchando la pista original (solo los campos vacíos).
-async function completarBpmTono(song, persist) {
+export async function completarBpmTono(song, persist) {
   if (String(song.bpm || '').trim() && String(song.key || '').trim()) return;
   const url = song.audio && song.audio.original;
   if (!url || !window.electronAPI?.readAudioFile) return;
