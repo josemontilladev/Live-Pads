@@ -41,6 +41,25 @@ async function completarBpmTono(song, persist) {
   } catch (err) { console.warn('[nueva canción] BPM/tono:', err); }
 }
 
+// Con la pista original ya en casa, la canción se deja lista sola: pulsos y compases,
+// acordes, volumen, letra sincronizada (si tiene letra) y secciones. Es lo mismo que
+// «Analizar toda la librería», solo para esta canción. Si está sonando música en
+// directo, espera para no quitarle procesador.
+export async function analizarCancionNueva(song, persist) {
+  if (!song.audio || !song.audio.original) return;
+  try {
+    const { isSounding } = await import('../state/performing.js');
+    for (let i = 0; i < 360 && isSounding(); i++) await new Promise((r) => setTimeout(r, 5000));
+    window.showToast?.(`Preparando «${song.title}»: acordes, secciones y letra sincronizada en segundo plano…`, 'info');
+    const { analyzeJob } = await import('./libraryAnalyze.js');
+    const { sections } = await analyzeJob({ song, slot: 'original' }, () => {}, { sync: true });
+    persist();
+    window.showToast?.(`✓ «${song.title}» lista: acordes${sections ? `, ${sections} secciones` : ''} y letra${song.lyricSync && song.lyricSync.original ? ' sincronizada' : ''}. Revísala cuando quieras.`, 'success', { ttl: 10000 });
+  } catch (err) {
+    console.warn('[nueva canción] análisis:', err);
+  }
+}
+
 export function openNewSongModal({ onSaved, defaults = {} } = {}) {
   if (!requireRoom('songs', getSongs().length)) return;
   const newSong = {
@@ -418,7 +437,7 @@ export function openNewSongModal({ onSaved, defaults = {} } = {}) {
       const persist = () => {
         try { window.electronAPI?.saveGiSetlist?.(getSongs()); } catch (_) {}
         window.dispatchEvent(new CustomEvent('livepads:songs-changed', { detail: { songId: newSong.id } }));
-        completarBpmTono(newSong, persistSolo);
+        completarBpmTono(newSong, persistSolo).then(() => analizarCancionNueva(newSong, persistSolo));
       };
       const persistSolo = () => {
         try { window.electronAPI?.saveGiSetlist?.(getSongs()); } catch (_) {}

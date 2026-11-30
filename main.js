@@ -2240,57 +2240,6 @@ ipcMain.handle('fetch-chord-url', async (_e, url) => {
   }
 });
 
-// Buscar la cifra por título (y artista) en Cifra Club: su buscador público
-// devuelve JSON. → [{ title, artist, url, img }] con enlaces que el importador
-// de arriba ya sabe leer.
-ipcMain.handle('search-chords', async (_e, query) => {
-  const q = String(query || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-  if (q.length < 2) return [];
-  const ctrl = new AbortController();
-  const timeout = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const resp = await fetch(`https://solr.sscdn.co/cc/c7/?q=${encodeURIComponent(q)}&limit=10`, {
-      signal: ctrl.signal, headers: { 'User-Agent': 'LivePads/1.0 (offline-music-app)', Accept: 'application/json' },
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const j = JSON.parse(await resp.text());
-    const docs = (j && j.response && Array.isArray(j.response.docs)) ? j.response.docs : [];
-    const slug = (s) => /^[a-z0-9-]+$/i.test(String(s || ''));
-    return docs
-      .filter((d) => d && slug(d.dns) && slug(d.url) && d.txt && String(d.tipo) === '2')
-      .slice(0, 8)
-      .map((d) => ({
-        title: String(d.txt).slice(0, 120),
-        artist: String(d.art || '').slice(0, 120),
-        url: `https://www.cifraclub.com/${d.dns}/${d.url}/`,
-        img: typeof d.imgm === 'string' && /^https:\/\/[a-z0-9.-]+\.sscdn\.co\//i.test(d.imgm) ? d.imgm : null,
-      }));
-  } catch (e) {
-    if (e.name === 'AbortError') throw new Error('La búsqueda tardó demasiado');
-    throw e;
-  } finally {
-    clearTimeout(timeout);
-  }
-});
-
-// Título y canal de un vídeo de YouTube (oEmbed público, sin descargar nada):
-// sirve para rellenar la canción nueva y buscar su cifra.
-ipcMain.handle('youtube-info', async (_e, url) => {
-  if (typeof url !== 'string' || !/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|music\.youtube\.com)\//i.test(url.trim())) return null;
-  const ctrl = new AbortController();
-  const timeout = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const resp = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url.trim().replace('music.youtube.com', 'www.youtube.com'))}`, { signal: ctrl.signal });
-    if (!resp.ok) return null;
-    const j = await resp.json();
-    return { title: String(j.title || '').slice(0, 200), author: String(j.author_name || '').slice(0, 120) };
-  } catch (_) {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
-});
-
 // ── Companion (LAN viewer) ────────────────────────────
 // LAN-only HTTP+WS server (see companion/server.js). Off by default — the
 // renderer toggles it explicitly. The renderer also pushes song state via
