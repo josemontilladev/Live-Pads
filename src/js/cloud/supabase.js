@@ -271,8 +271,16 @@ export function rpc(fn, args) {
 }
 
 // Invoca una Edge Function (p.ej. send-invite) autenticada con la sesión.
+// Identificador del equipo (hash, ver main.js · device-id): la prueba gratis va atada al PC.
+let deviceIdP = null;
+export function getDeviceId() {
+  if (!deviceIdP) deviceIdP = Promise.resolve(window.electronAPI?.deviceId?.()).then((d) => (/^[0-9a-f]{64}$/.test(d || '') ? d : null)).catch(() => null);
+  return deviceIdP;
+}
+
 export async function invokeFunction(name, payload) {
   const token = await validToken();
+  const device = await getDeviceId();
   const res = await httpFetch(`${SUPABASE_URL}/functions/v1/${name}`, {
     method: 'POST',
     headers: {
@@ -280,7 +288,9 @@ export async function invokeFunction(name, payload) {
       'Authorization': `Bearer ${token || SUPABASE_ANON_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(payload || {}),
+    // El identificador del equipo va en el cuerpo (no en una cabecera: el CORS de
+    // las funciones ya desplegadas no la aceptaría y fallaría todo).
+    body: JSON.stringify(device ? { ...(payload || {}), device } : (payload || {})),
   });
   let data = null;
   try { data = await res.json(); } catch (_) {}

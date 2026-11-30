@@ -5,6 +5,7 @@ const devPlanArg = (process.argv || []).find((a) => a.startsWith('--lp-dev-plan=
 contextBridge.exposeInMainWorld('__lpDevPlan', devPlanArg ? devPlanArg.split('=')[1] : null);
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  deviceId: () => ipcRenderer.invoke('device-id'),
   openAudioFile: () => ipcRenderer.invoke('open-audio-file'),
   openAudioFiles: () => ipcRenderer.invoke('open-audio-files'),
   savePreset: (data) => ipcRenderer.invoke('save-preset', data),

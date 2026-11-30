@@ -33,14 +33,37 @@ Deno.serve(async (req) => {
   const APP_URL = Deno.env.get('APP_URL') || 'https://livepads.online';
   if (!RESEND_API_KEY) return json({ error: 'Falta RESEND_API_KEY en los secrets' }, 500);
 
-  let payload: { email?: string; code?: string; libraryName?: string; role?: string; invitedBy?: string };
-  try { payload = await req.json(); } catch { return json({ error: 'JSON inválido' }, 400); }
+  // Quién llama: solo el dueño de la librería puede mandar su invitación, y
+  // todo (correo, nombre, permiso) sale de la base, no de lo que mande el cliente.
+  const URL_ = Deno.env.get('SUPABASE_URL') || '';
+  const ANON = Deno.env.get('SUPABASE_ANON_KEY') || '';
+  const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!jwt || jwt === ANON) return json({ error: 'No autenticado' }, 401);
+  const uRes = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${jwt}` } });
+  if (!uRes.ok) return json({ error: 'Sesión inválida' }, 401);
+  const user = await uRes.json();
 
-  const email = (payload.email || '').trim();
-  const code = (payload.code || '').trim();
-  const libraryName = payload.libraryName || 'una librería';
-  const role = payload.role === 'editor' ? 'editar' : 'ver';
-  if (!email || !code) return json({ error: 'Faltan email o code' }, 400);
+  let payload: { code?: string };
+  try { payload = await req.json(); } catch { return json({ error: 'JSON inválido' }, 400); }
+  const code = String(payload.code || '').trim();
+  if (!/^[0-9a-f]{32}$/i.test(code)) return json({ error: 'Código inválido' }, 400);
+
+  const asService = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` };
+  const invRes = await fetch(`${URL_}/rest/v1/invites?token=eq.${code}&status=eq.pending&select=id,email,role,library_id,expires_at,libraries(name,owner_id)`, { headers: asService });
+  const inv = invRes.ok ? (await invRes.json())?.[0] : null;
+  if (!inv || !inv.email || !inv.libraries || inv.libraries.owner_id !== user.id || new Date(inv.expires_at) < new Date())
+    return json({ error: 'Invitación no encontrada' }, 404);
+
+  // Freno contra spam: como mucho 30 invitaciones por librería en 24 h.
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const cRes = await fetch(`${URL_}/rest/v1/invites?library_id=eq.${inv.library_id}&created_at=gte.${since}&select=id`, { headers: { ...asService, Prefer: 'count=exact', Range: '0-0' } });
+  const total = Number((cRes.headers.get('content-range') || '').split('/')[1] || 0);
+  if (total > 30) return json({ error: 'Demasiadas invitaciones hoy. Prueba mañana.' }, 429);
+
+  const email = String(inv.email).trim();
+  const libraryName = String(inv.libraries.name || 'una librería').replace(/[\r\n]+/g, ' ').slice(0, 80);
+  const role = inv.role === 'editor' ? 'editar' : 'ver';
 
   const subject = `Te invitaron a "${libraryName}" en LivePads`;
   const logo = `${APP_URL.replace(/\/$/, '')}/assets/logo.png`;
@@ -80,6 +103,6 @@ Deno.serve(async (req) => {
     body: JSON.stringify({ from: FROM, to: [email], subject, html }),
   });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) return json({ error: data?.message || 'Resend rechazó el envío', detail: data }, 502);
+  if (!r.ok) { console.error('resend', data); return json({ error: 'No se pudo enviar el correo' }, 502); }
   return json({ ok: true, id: data?.id || null });
 });

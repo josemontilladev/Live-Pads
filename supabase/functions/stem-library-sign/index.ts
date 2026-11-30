@@ -46,6 +46,10 @@ function safePath(p: unknown): string | null {
   return clean;
 }
 
+// Identificador del equipo (hash) que manda la app: la prueba gratis solo vale en su PC.
+// Va en el cuerpo (campo `device`): una cabecera nueva rompería el CORS de versiones viejas.
+const deviceOf = (body: unknown) => { const d = String((body as { device?: string })?.device || '').toLowerCase(); return /^[0-9a-f]{64}$/.test(d) ? d : null; };
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405);
@@ -111,7 +115,7 @@ Deno.serve(async (req) => {
     const eRes = await fetch(`${URL_}/rest/v1/rpc/lp_entitlement`, {
       method: 'POST',
       headers: { ...asUser, 'Content-Type': 'application/json' },
-      body: '{}',
+      body: JSON.stringify({ p_device: deviceOf(body) }),
     });
     const ent = eRes.ok ? await eRes.json() : null;
     if (!ent || ent.plan === 'free')

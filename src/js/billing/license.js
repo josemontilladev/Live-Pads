@@ -9,7 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { BILLING_ENABLED } from '../cloud/config.js';
-import { getUser, isLoggedIn, invokeFunction, onAuthChange } from '../cloud/supabase.js';
+import { getUser, isLoggedIn, invokeFunction, onAuthChange, getDeviceId } from '../cloud/supabase.js';
 import { LIMITS, FEATURE_TEXT } from './plans.js';
 
 const PUBLIC_JWK = {
@@ -25,6 +25,18 @@ let refreshing = null;
 let lastRefresh = 0;
 
 const b64uBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+// Reloj «que no va hacia atrás»: si alguien atrasa la hora de Windows para que
+// una licencia sin internet no caduque, se usa la hora más alta ya vista.
+const SEEN_KEY = 'lp.license.seen';
+let seenMax = 0;
+try { seenMax = Number(localStorage.getItem(SEEN_KEY)) || 0; } catch (_) {}
+function now() {
+  const t = Date.now();
+  if (t > seenMax) { seenMax = t; try { localStorage.setItem(SEEN_KEY, String(t)); } catch (_) {} }
+  return seenMax;
+}
+let myDevice = null;
 
 let pubKey = null;
 async function verify(token) {
@@ -45,12 +57,14 @@ function valid(c) {
   if (!c) return false;
   const u = getUser();
   if (!u || c.sub !== u.id) return false;
-  return c.exp * 1000 > Date.now();
+  // La prueba gratis se firma para un equipo: copiada a otro PC no vale.
+  if (c.dev && c.dev !== myDevice) return false;
+  return c.exp * 1000 > now();
 }
 
 function effectivePlan(c) {
   if (!valid(c)) return 'free';
-  if (c.until && new Date(c.until).getTime() < Date.now()) return 'free'; // la prueba o el periodo ya terminó
+  if (c.until && new Date(c.until).getTime() < now()) return 'free'; // la prueba o el periodo ya terminó
   return LIMITS[c.plan] ? c.plan : 'free';
 }
 
@@ -69,6 +83,9 @@ function emit() {
 async function adopt(token, extra) {
   const claims = await verify(token);
   if (!claims) return false;
+  // Licencia recién firmada: la hora del servidor manda (corrige un reloj que
+  // estuvo adelantado y detecta uno atrasado a propósito).
+  if (claims.iat) { seenMax = Math.max(Date.now(), claims.iat * 1000); try { localStorage.setItem(SEEN_KEY, String(seenMax)); } catch (_) {} }
   current = { ...claims, extra: extra || {} };
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ token, extra: extra || {} })); } catch (_) {}
   emit();
@@ -147,6 +164,7 @@ export async function callBilling(action, payload = {}) {
 /** Arranque: carga la licencia guardada (sin red) y luego refresca en segundo plano. */
 export async function initLicense() {
   if (!BILLING_ENABLED) return;
+  myDevice = await getDeviceId();
   try {
     const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     if (saved && saved.token) {

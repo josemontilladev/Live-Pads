@@ -520,6 +520,29 @@ function readAudioFileSafe(filePath) {
   return fs.readFileSync(filePath);
 }
 
+// Identificador del equipo para la prueba gratis (una por PC). Es un hash: el
+// servidor nunca ve el MachineGuid de Windows. Sin él (otro sistema o sin
+// permiso), se usa uno aleatorio guardado en la carpeta de la app.
+let deviceIdCache = null;
+function computeDeviceId() {
+  if (deviceIdCache) return deviceIdCache;
+  let base = '';
+  if (process.platform === 'win32') {
+    try {
+      const out = require('child_process').execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { encoding: 'utf8', windowsHide: true, timeout: 4000 });
+      const m = out.match(/MachineGuid\s+REG_SZ\s+([0-9a-f-]{36})/i);
+      if (m) base = 'win:' + m[1].toLowerCase();
+    } catch (_) {}
+  }
+  if (!base) {
+    const f = path.join(app.getPath('userData'), '.device');
+    try { base = fs.readFileSync(f, 'utf8').trim(); } catch (_) {}
+    if (!/^rnd:[0-9a-f-]{36}$/.test(base)) { base = 'rnd:' + crypto.randomUUID(); try { fs.writeFileSync(f, base); } catch (_) {} }
+  }
+  deviceIdCache = crypto.createHash('sha256').update('livepads-device:' + base).digest('hex');
+  return deviceIdCache;
+}
+ipcMain.handle('device-id', () => computeDeviceId());
 ipcMain.handle('open-audio-file', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
@@ -1564,6 +1587,11 @@ const CONTENT_TYPES = {
 };
 
 // Sube un archivo local a R2 con la URL prefirmada (PUT). Devuelve su tamaño.
+// Descargas y subidas de la nube: solo al almacenamiento de LivePads (R2), por https.
+function isR2Url(url) {
+  try { const u = new URL(url); return u.protocol === 'https:' && u.hostname.endsWith('.r2.cloudflarestorage.com'); } catch (_) { return false; }
+}
+
 ipcMain.handle('r2-upload-file', async (_e, { url, relPath }) => {
   // Solo se sube al almacenamiento de la app (R2): una URL cualquiera no puede recibir archivos del usuario.
   let dest;
@@ -1593,6 +1621,7 @@ ipcMain.handle('r2-upload-file', async (_e, { url, relPath }) => {
 ipcMain.handle('r2-download-file', async (_e, { url, relPath }) => {
   const abs = libraryRelToAbs(relPath);
   if (!abs) throw new Error('Ruta no permitida: ' + relPath);
+  if (!isR2Url(url)) throw new Error('Origen de descarga no permitido');
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(`R2 rechazó la descarga (${res.status})`);
@@ -1609,9 +1638,7 @@ ipcMain.handle('r2-download-file', async (_e, { url, relPath }) => {
 // modo «desde la nube» del panel de Biblioteca, para equipos con poco espacio.
 // Va por el proceso principal por el mismo motivo que r2-download-file (CORS).
 ipcMain.handle('r2-fetch-bytes', async (_e, { url }) => {
-  let u;
-  try { u = new URL(url); } catch (_) { throw new Error('URL inválida'); }
-  if (u.protocol !== 'https:') throw new Error('Origen no permitido');
+  if (!isR2Url(url)) throw new Error('Origen no permitido');
   const res = await fetch(url);
   if (!res.ok) throw new Error(`R2 rechazó la descarga (${res.status})`);
   return new Uint8Array(await res.arrayBuffer());
@@ -1847,6 +1874,12 @@ ipcMain.handle('auth-oauth', async (_e, opts) => {
   const provider = (opts && opts.provider) || 'google';
   const supabaseUrl = opts && opts.supabaseUrl;
   if (!supabaseUrl) return { error: 'Falta supabaseUrl' };
+  try { const su = new URL(supabaseUrl); if (su.protocol !== 'https:' || !su.hostname.endsWith('.supabase.co')) return { error: 'Servidor de inicio de sesión no válido' }; }
+  catch (_) { return { error: 'Servidor de inicio de sesión no válido' }; }
+  // Código de un solo uso: solo la página puente que sirve este mismo servidor lo
+  // conoce, así otra web abierta en el navegador no puede «iniciar sesión» la app
+  // con una cuenta ajena llamando a /token.
+  const oauthState = require('crypto').randomBytes(16).toString('hex');
 
   return new Promise((resolve) => {
     let settled = false;
@@ -1882,10 +1915,10 @@ ipcMain.handle('auth-oauth', async (_e, opts) => {
     document.getElementById('t').textContent=title; document.getElementById('m').textContent=text; }
   if (/error/.test(data) && !/access_token/.test(data)) {
     var q = new URLSearchParams(data);
-    fetch('/token?' + data).catch(function(){});
+    fetch('/token?st=${oauthState}&' + data).catch(function(){});
     show(false, 'No se pudo iniciar sesión', (q.get('error_description') || 'Vuelve a LivePads e inténtalo de nuevo.').replace(/\+/g,' '));
   } else {
-    fetch('/token?' + data).then(function(){
+    fetch('/token?st=${oauthState}&' + data).then(function(){
       show(true, '¡Listo! Ya entraste', 'Vuelve a LivePads: tu cuenta ya está conectada. Puedes cerrar esta pestaña.');
       var au = document.getElementById('auto'); if (au) au.hidden = false;
       setTimeout(function(){ try { window.close(); } catch(e){} }, 2500);
@@ -1897,8 +1930,9 @@ ipcMain.handle('auth-oauth', async (_e, opts) => {
       }
 
       if (u.pathname === '/token') {
-        res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok');
         const p = u.searchParams;
+        if (p.get('st') !== oauthState) { res.writeHead(403); res.end(); return; }
+        res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok');
         if (p.get('error') || p.get('error_description')) return finish({ error: p.get('error_description') || p.get('error') });
         const access_token = p.get('access_token');
         if (access_token) {
@@ -2588,6 +2622,8 @@ ipcMain.handle('service-pack-import', async () => {
     const rel = e.name.slice('files/'.length);
     // Solo dentro de las carpetas de audio de la librería (y sin «..»: resolveLivepadsUrl lo comprueba).
     if (!isAudioLibraryRelPath(rel) || rel.includes('..')) { rejected++; continue; }
+    // Solo audio e imágenes: un paquete ajeno no puede colar ejecutables ni scripts.
+    if (!/\.(mp3|m4a|aac|wav|flac|ogg|oga|opus|aif|aiff|webm|mp4|jpg|jpeg|png|webp|gif)$/i.test(rel)) { rejected++; continue; }
     let dest = null;
     try { dest = resolveLivepadsUrl(toLivepadsUrl(rel)); } catch (_) { dest = null; }
     if (!dest) { rejected++; continue; }

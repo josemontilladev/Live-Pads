@@ -59,6 +59,10 @@ function safePath(p: unknown): string | null {
   return clean;
 }
 
+// Identificador del equipo (hash) que manda la app: la prueba gratis solo vale en su PC.
+// Va en el cuerpo (campo `device`): una cabecera nueva rompería el CORS de versiones viejas.
+const deviceOf = (body: unknown) => { const d = String((body as { device?: string })?.device || '').toLowerCase(); return /^[0-9a-f]{64}$/.test(d) ? d : null; };
+
 const fmt = (b: number) => b >= GB ? `${(b / GB).toFixed(2)} GB` : `${Math.round(b / 1024 ** 2)} MB`;
 
 Deno.serve(async (req) => {
@@ -135,7 +139,7 @@ Deno.serve(async (req) => {
     const eRes = await fetch(`${URL_}/rest/v1/rpc/lp_entitlement`, {
       method: 'POST',
       headers: { apikey: ANON, Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' },
-      body: '{}',
+      body: JSON.stringify({ p_device: deviceOf(body) }),
     });
     return eRes.ok ? await eRes.json() : null;
   };
@@ -221,11 +225,16 @@ Deno.serve(async (req) => {
   }
 
   // 3) Firmar la URL de R2 (S3-compatible, SigV4).
+  //    Al subir, el tamaño va DENTRO de la firma: R2 rechaza un cuerpo de otro
+  //    tamaño, así nadie declara 1 byte y sube gigas saltándose la cuota.
+  //    (R2_SIGN_SIZE=0 en los secrets lo desactiva si diera problemas.)
+  const signSize = op === 'put' && Deno.env.get('R2_SIGN_SIZE') !== '0';
   const signed = await client.sign(
     new Request(`${objUrl(key)}?X-Amz-Expires=${EXPIRES}`, {
       method: op === 'put' ? 'PUT' : 'GET',
+      ...(signSize ? { headers: { 'content-length': String(Math.floor(Number(body.size))) } } : {}),
     }),
-    { aws: { signQuery: true } }
+    { aws: { signQuery: true, ...(signSize ? { allHeaders: true } : {}) } }
   );
 
   return json({ url: signed.url, key, expiresIn: EXPIRES });

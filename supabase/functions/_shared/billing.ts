@@ -10,6 +10,7 @@
 //   PLAN_F_PRO_MONTH, PLAN_F_PRO_YEAR, PLAN_F_CHURCH_MONTH, PLAN_F_CHURCH_YEAR  (fundadores)
 //   LICENSE_PRIVATE_JWK   clave ECDSA P-256 (JWK) con la que se firman las licencias
 //   APP_URL               https://livepads.online
+//   PLAN_IDS_LEGACY       (opcional) ids de planes viejos de PayPal que siguen valiendo, separados por comas
 // (SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY los pone Supabase.)
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -103,6 +104,17 @@ export function parseCustom(c: string | undefined) {
   };
 }
 
+/** Correo normalizado para «una prueba por persona»: minúsculas, sin +alias y, en Gmail, sin puntos. */
+export function normEmail(e: string | undefined | null): string | null {
+  const m = String(e || '').trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/);
+  if (!m) return null;
+  let [, local, dom] = m;
+  local = local.split('+')[0];
+  if (dom === 'googlemail.com') dom = 'gmail.com';
+  if (dom === 'gmail.com') local = local.replace(/\./g, '');
+  return local ? `${local}@${dom}` : null;
+}
+
 const STATUS: Record<string, string> = {
   APPROVAL_PENDING: 'pending',
   APPROVED: 'pending',
@@ -121,6 +133,16 @@ export async function applyPaypalSub(subId: string, expectUid?: string): Promise
 
   const status = STATUS[s.status] || 'pending';
   const cur = await getSub(c.uid);
+
+  // El plan que dice custom_id tiene que ser el que de verdad se paga en PayPal
+  // (que nadie pague Pro mensual y se quede con Iglesia anual, ni use el precio
+  // de fundador sin serlo).
+  const normal = planId(c.plan, c.interval, false);
+  const founderId = planId(c.plan, c.interval, true);
+  // PLAN_IDS_LEGACY: ids de planes antiguos de PayPal que aún tienen suscriptores (separados por comas).
+  const legacy = env('PLAN_IDS_LEGACY').split(',').map((x) => x.trim()).filter(Boolean);
+  const okPlan = (!!normal && s.plan_id === normal) || (!!founderId && s.plan_id === founderId && !!cur?.founder) || legacy.includes(s.plan_id);
+  if (!okPlan) throw new Error(`plan_id ${s.plan_id} no corresponde a ${c.plan}/${c.interval}`);
 
   // Una suscripción nueva aún sin aprobar no pisa una que ya está pagada.
   const curPaid = cur && cur.provider_sub_id && cur.provider_sub_id !== s.id &&
@@ -170,6 +192,20 @@ export async function applyPaypalSub(subId: string, expectUid?: string): Promise
     body: JSON.stringify(row),
   });
   return out?.[0] || row;
+}
+
+/** Reembolso o contracargo: el acceso pagado termina ya (no al final del periodo). */
+export async function endPaidAccessNow(subId: string): Promise<void> {
+  try {
+    await paypal(`/v1/billing/subscriptions/${encodeURIComponent(subId)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: 'Reembolso o contracargo' }),
+    });
+  } catch (_) { /* ya estaba cancelada */ }
+  await db(`lp_subscriptions?provider_sub_id=eq.${encodeURIComponent(subId)}&provider=eq.paypal`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'canceled', current_period_end: new Date().toISOString(), updated_at: new Date().toISOString() }),
+  });
 }
 
 export async function logEvent(e: { user_id?: string | null; provider_sub_id?: string | null; event: string; amount?: number | null; currency?: string | null; raw?: unknown }) {

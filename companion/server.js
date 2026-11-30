@@ -40,28 +40,44 @@ let preferredIp = null; // overrides auto-detected IP when user picks one manual
 // Cualquiera en la red puede VER la letra; para CONTROLAR (play, siguiente…) o enviar
 // indicaciones a la banda hace falta el PIN de 4 cifras que muestra LivePads (así nadie
 // de la congregación conectado al mismo wifi puede tocar el sonido). Nuevo en cada arranque.
-let pin = String(Math.floor(1000 + Math.random() * 9000));
+let pin = String(require('crypto').randomInt(1000, 10000));
 let onCommand = null;                  // (cmd) => void — lo pone main.js (manda al renderer)
 const REMOTE_CMDS = new Set(['play', 'stop', 'next', 'prev', 'cue', 'panic']);
 function setCommandHandler(fn) { onCommand = typeof fn === 'function' ? fn : null; }
-function newPin() { pin = String(Math.floor(1000 + Math.random() * 9000)); return pin; }
+function newPin() { pin = String(require('crypto').randomInt(1000, 10000)); pinFails.clear(); globalFails = []; globalUntil = 0; return pin; }
 function handleMessage(ws, raw) {
   let m;
   try { m = JSON.parse(String(raw)); } catch (_) { return; }
-  handleRemote(m, (reply) => { try { ws.send(JSON.stringify(reply)); } catch (_) {} }, 'wifi');
+  // Por la WiFi el bloqueo va por IP (el cid lo elige el propio móvil).
+  const ip = String((ws._socket && ws._socket.remoteAddress) || 'wifi');
+  handleRemote(m, (reply) => { try { ws.send(JSON.stringify(reply)); } catch (_) {} }, 'wifi:' + ip);
 }
 // Mensajes de los móviles (por la WiFi o por internet). Por internet, tras 5 PIN
 // incorrectos seguidos ese móvil queda un minuto sin poder probar (contra adivinarlo).
+// Además hay un freno GLOBAL: con 20 fallos en 10 minutos (de quien sea, cambie
+// o no de id) nadie puede probar durante 5 minutos. Adivinar 1 de 9000 PIN pasa
+// de segundos a días.
 const pinFails = new Map();   // id → { n, until }
+let globalFails = [];         // marcas de tiempo de fallos recientes
+let globalUntil = 0;
+const GLOBAL_MAX = 20, GLOBAL_WIN = 10 * 60000, GLOBAL_LOCK = 5 * 60000;
 function handleRemote(m, reply, who) {
   if (!m || typeof m !== 'object') return;
-  const key = String(m.cid || who || '');
+  const isWifi = String(who || '').startsWith('wifi');
+  const key = isWifi ? String(who) : 'cloud:' + String(m.cid || '').slice(0, 20);
+  const nowT = Date.now();
+  const tries = (m.type === 'auth' || m.type === 'cmd') && m.pin != null;
   const f = pinFails.get(key);
-  if (f && f.until > Date.now()) { reply({ type: 'auth', ok: false, wait: true }); return; }
+  if (tries && ((f && f.until > nowT) || globalUntil > nowT)) { reply({ type: 'auth', ok: false, wait: true }); return; }
   const ok = String(m.pin || '') === pin;
-  if ((m.type === 'auth' || m.type === 'cmd') && m.pin != null) {
+  if (tries) {
     if (ok) pinFails.delete(key);
-    else { const n = (f ? f.n : 0) + 1; pinFails.set(key, { n, until: n >= 5 ? Date.now() + 60000 : 0 }); }
+    else {
+      const n = (f ? f.n : 0) + 1; pinFails.set(key, { n, until: n >= 5 ? nowT + 60000 : 0 });
+      if (pinFails.size > 500) pinFails.clear();
+      globalFails = globalFails.filter((t) => nowT - t < GLOBAL_WIN); globalFails.push(nowT);
+      if (globalFails.length >= GLOBAL_MAX) { globalUntil = nowT + GLOBAL_LOCK; globalFails = []; }
+    }
   }
   if (m.type === 'auth') { reply({ type: 'auth', ok }); return; }
   if (m.type !== 'cmd') return;
@@ -193,7 +209,16 @@ async function start() {
   httpServer = server;
   activePort = portUsed;
 
-  wss = new WebSocketServer({ server: httpServer });
+  // Solo la propia página del Companion (mismo host) o apps sin Origin: una web
+  // cualquiera abierta en un navegador de la red no puede conectarse.
+  wss = new WebSocketServer({
+    server: httpServer,
+    verifyClient: (info) => {
+      const origin = info.origin || info.req.headers.origin;
+      if (!origin) return true;
+      try { return new URL(origin).host === String(info.req.headers.host || ''); } catch (_) { return false; }
+    },
+  });
   wss.on('connection', (ws) => {
     // Send the cached state immediately so late joiners see the active song.
     try { ws.send(JSON.stringify(lastState)); } catch (e) {}

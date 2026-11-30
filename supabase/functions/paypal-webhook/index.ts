@@ -9,7 +9,7 @@
 // Desplegar:  supabase functions deploy paypal-webhook --no-verify-jwt
 // ─────────────────────────────────────────────────────────────────────────
 
-import { applyPaypalSub, json, logEvent, paypal } from '../_shared/billing.ts';
+import { applyPaypalSub, endPaidAccessNow, json, logEvent, paypal } from '../_shared/billing.ts';
 
 const SUB_EVENTS = new Set([
   'BILLING.SUBSCRIPTION.ACTIVATED',
@@ -65,6 +65,7 @@ Deno.serve(async (req) => {
 
     let row: any = null;
     if (subId) row = await applyPaypalSub(subId);
+    if (subId && (type === 'PAYMENT.SALE.REFUNDED' || type === 'PAYMENT.SALE.REVERSED')) await endPaidAccessNow(subId);
     await logEvent({
       user_id: row?.user_id || null,
       provider_sub_id: subId,
@@ -76,6 +77,6 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   } catch (e) {
     console.error('webhook', type, e);
-    return json({ error: String((e as Error)?.message || e) }, 500);
+    return json({ error: 'Error interno' }, 500);
   }
 });

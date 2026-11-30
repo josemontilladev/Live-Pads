@@ -575,7 +575,7 @@
     }
     elToc.hidden = false;
     elToc.innerHTML = Array.from(sections).map(s =>
-      `<a class="toc-pill" href="#${s.id}" data-target="${s.id}">${s.textContent}</a>`
+      `<a class="toc-pill" href="#${esc(s.id)}" data-target="${esc(s.id)}">${esc(s.textContent)}</a>`
     ).join('');
 
     elToc.querySelectorAll('.toc-pill').forEach(pill => {
