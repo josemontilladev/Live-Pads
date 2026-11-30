@@ -41,12 +41,49 @@ async function completarBpmTono(song, persist) {
   } catch (err) { console.warn('[nueva canción] BPM/tono:', err); }
 }
 
+// ¿La cifra está en otro tono que la grabación? (la web la da en el tono original y la
+// pista suena, por ejemplo, un tono más arriba). Se ofrece pasarla con un clic. No se
+// avisa si la diferencia es de una cuarta/quinta: ahí el tono de la cifra es ambiguo.
+export async function revisarTonoCifra(song, persist) {
+  try {
+    const { keyOfLyrics, keyShift } = await import('../utils/chordKey.js');
+    const cifra = keyOfLyrics(song.lyrics || '');
+    if (!cifra || !song.audio || !song.audio.original || !window.electronAPI?.readAudioFile) return null;
+    const { decodeAudio, detectKey } = await import('../audio/quickDetect.js');
+    const audio = await detectKey(await decodeAudio(await window.electronAPI.readAudioFile(song.audio.original)));
+    const d = audio ? keyShift(cifra.name, audio) : null;
+    if (!d || Math.abs(d) === 5) return { cifra: cifra.name, audio, shift: 0 };
+    // El tono de destino en el mismo modo que la cifra (si la cifra es C y la grabación
+    // suena en Bm, la letra pasa a D, su relativo mayor).
+    const { transposeKey } = await import('../utils/musicKeys.js');
+    const target = transposeKey(cifra.name, d);
+    let applied = false;
+    window.showToast?.(`La cifra de «${song.title}» está en ${cifra.name} y la grabación suena en ${target}.`, 'warning', {
+      ttl: 30000,
+      action: {
+        label: `Pasar la letra a ${target}`,
+        onClick: async () => {
+          if (applied) return;
+          applied = true;
+          const { transposeAll, keyPrefersFlats } = await import('./chordTransposer.js');
+          song.lyrics = transposeAll(song.lyrics, d, keyPrefersFlats(target));
+          song.key = target;
+          persist();
+          window.showToast?.(`✓ Letra de «${song.title}» pasada a ${target} (${d > 0 ? '+' : ''}${d} semitonos).`, 'success');
+        },
+      },
+    });
+    return { cifra: cifra.name, audio, target, shift: d };
+  } catch (err) { console.warn('[nueva canción] tono de la cifra:', err); return null; }
+}
+
 // Con la pista original ya en casa, la canción se deja lista sola: pulsos y compases,
 // acordes, volumen, letra sincronizada (si tiene letra) y secciones. Es lo mismo que
 // «Analizar toda la librería», solo para esta canción. Si está sonando música en
 // directo, espera para no quitarle procesador.
 export async function analizarCancionNueva(song, persist) {
   if (!song.audio || !song.audio.original) return;
+  await revisarTonoCifra(song, persist);
   try {
     const { isSounding } = await import('../state/performing.js');
     for (let i = 0; i < 360 && isSounding(); i++) await new Promise((r) => setTimeout(r, 5000));
