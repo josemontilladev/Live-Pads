@@ -52,3 +52,31 @@ test('guía: la versión por trozos da las mismas palabras', async () => {
   assert.equal(G.guideStatsFast(L, R, sr).guide, true);
   assert.deepEqual(await G.guideWordsAsync(L, sr), G.guideWords(L, sr));
 });
+
+test('alineador por frases (sin guía): verso y coro en su compás aunque el detector no oiga los cambios', () => {
+  const lyr = S.parseLyricStructure('[Verso]\n[G] [D] [Em] [C]\n\n[Coro]\n[C] [G] [Am] [D]');
+  const bar = 2, prog = { V: [[7, 0], [2, 0], [4, 1], [0, 0]], C: [[0, 0], [7, 0], [9, 1], [2, 0]] };
+  const form = ['V', 'V', 'C', 'C', 'V', 'V', 'C', 'C'];
+  const det = []; let t = 0;
+  for (const p of form) for (const [r, q] of prog[p]) { det.push({ s: t, e: t + bar, r, q, b: -1 }); t += bar; }
+  const grid = { downbeats: Array.from({ length: t / bar }, (_, i) => i * bar), barSec: bar };
+  const out = A.alignSectionsPhrase(lyr, det, grid, 0, { duration: t, novelty: [] });
+  // Como las guías: una sección que se repite seguida puede salir dos veces (cada vuelta de 4 compases);
+  // lo que importa es que los cambios de verso a coro caigan en su compás exacto.
+  const changes = out.filter((m, i) => !i || m.label !== out[i - 1].label);
+  assert.deepEqual(changes.map((m) => m.label), ['Verso', 'Coro', 'Verso', 'Coro'], JSON.stringify(out));
+  assert.deepEqual(changes.map((m) => m.t), [0, 16, 32, 48]);
+});
+
+test('alineador por frases: intro instrumental de 4 compases y secciones de 8', () => {
+  const lyr = S.parseLyricStructure('[Verso]\n[Am] [F] [C] [G]\n\n[Coro]\n[D] [G] [Em] [C]');
+  const bar = 2.5, V = [[9, 1], [5, 0], [0, 0], [7, 0]], C = [[2, 0], [7, 0], [4, 1], [0, 0]];
+  const det = []; let t = 0;
+  for (let i = 0; i < 4; i++) { det.push({ s: t, e: t + bar, r: -1, q: 0, b: -1 }); t += bar; }
+  for (const p of [V, V, C, C, V, V, C, C]) for (const [r, q] of p) { det.push({ s: t, e: t + bar, r, q, b: -1 }); t += bar; }
+  const grid = { downbeats: Array.from({ length: Math.round(t / bar) }, (_, i) => i * bar), barSec: bar };
+  const out = A.alignSectionsPhrase(lyr, det, grid, 0, { duration: t, novelty: [] });
+  const changes = out.filter((m, i) => !i || m.label !== out[i - 1].label);
+  assert.deepEqual(changes.map((m) => m.label), ['Intro', 'Verso', 'Coro', 'Verso', 'Coro'], JSON.stringify(out));
+  assert.deepEqual(changes.map((m) => m.t), [0, 10, 30, 50, 70]);   // cada letra del orden = 4 compases de 2,5 s
+});

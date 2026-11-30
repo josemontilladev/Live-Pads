@@ -79,14 +79,16 @@ export async function analyzeJob({ song, slot }, onStep = () => {}, { sync = fal
   let sections = null;
   const ms = markersFor(song, slot);
   // Sin secciones, o solo con las que puso LivePads y ahora hay letra sincronizada: se (re)calculan.
-  if (!ms.length || (synced && ms.every((m) => m.auto))) {
+  // También las automáticas de un método anterior (si ninguna la puso el usuario).
+  const old = ms.length && ms.every((m) => m.auto) && ms.some((m) => (m.alg || 1) < 2);
+  if (!ms.length || old || (synced && ms.every((m) => m.auto))) {
     onStep('Secciones…');
     try {
       const { computeSections } = await import('./seqWaveform.js');
       const { found } = await computeSections(song, buffer, slot, Promise.resolve(gridFrom(beats)));
       if (found && found.length >= 2) {
         let n = 0;
-        song.markers = withMarkersFor(song, slot, found.map((m) => ({ id: `auto_${Date.now().toString(36)}_${n++}`, label: m.label, t: m.t, auto: true })));
+        song.markers = withMarkersFor(song, slot, found.map((m) => ({ id: `auto_${Date.now().toString(36)}_${n++}`, label: m.label, t: m.t, auto: true, alg: 2 })));
         sections = found.length;
       }
     } catch (e) { console.warn('[LivePads] secciones en lote:', e); }

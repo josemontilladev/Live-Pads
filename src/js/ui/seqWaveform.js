@@ -31,7 +31,7 @@ import { buildAutoMarkers, detectSectionsInBackground, barGridInBackground } fro
 import { regularizePhrases, unifyRepeats } from './sectionPhrases.js';
 import { maybeStartWaveTour, startWaveTour } from './waveTour.js';
 import { parseLyricStructure, keyOffset, labelSegments, refineSectionStarts } from './songStructure.js';
-import { alignSections } from './sectionAlign.js';
+import { alignSections, alignSectionsPhrase } from './sectionAlign.js';
 import { sectionsFromSync, syncCoversSections } from './syncSections.js';
 import { getLyricSync, lyricLines } from '../live/lyricSyncStore.js';
 import { guideStatsFast, guideWordsAsync, rightChannelBuffer, guideEvents, guideBoundaries } from '../live/guideCues.js';
@@ -46,6 +46,8 @@ import { getPendingJump } from '../live/arrange.js';
 const COLLAPSE_KEY = 'livepads-seqwave-collapsed';
 const HIDE_SECTIONS_KEY = 'livepads-seqwave-hide-sections';   // '1' = onda sin secciones a la vista
 const sectionsHidden = () => !!(root && root.classList.contains('sw-sections-hidden'));
+// Versión del método de secciones automáticas (2 = alineado por frases sin guía, nov. 2026).
+export const SECTIONS_ALG = 2;
 const AUTO_KEY = 'livepads-autosections';          // '0' = no marcar solas las canciones nuevas
 const TRIED_KEY = 'livepads-autosections-tried';   // canciones ya analizadas (no se repite)
 const ICO_AUTO = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
@@ -645,13 +647,22 @@ function addMarker(label) {
 const autoOn = () => { try { return localStorage.getItem(AUTO_KEY) !== '0'; } catch (_) { return true; } };
 const songKey = (s) => String((s && (s.cloudId || s.id)) || '');
 function triedSet() { try { return JSON.parse(localStorage.getItem(TRIED_KEY) || '[]'); } catch (_) { return []; } }
-function markTried(s) {
-  const k = songKey(s) && songKey(s) + '|' + trackType; if (!k) return;
+function markTried(s, suffix = '') {
+  const k = songKey(s) && songKey(s) + '|' + trackType + suffix; if (!k) return;
   const arr = triedSet().filter((x) => x !== k); arr.push(k);
   try { localStorage.setItem(TRIED_KEY, JSON.stringify(arr.slice(-800))); } catch (_) {}
 }
 function maybeAutoDetect() {
-  if (!song || !audio || !autoOn() || getMarkers().length || !canEditActiveLibrary()) return;
+  if (!song || !audio || !autoOn() || !canEditActiveLibrary()) return;
+  const ms = getMarkers();
+  // Secciones automáticas de un método anterior (y ninguna puesta a mano): se rehacen una vez con el actual.
+  if (ms.length) {
+    if (ms.every((m) => m.auto) && ms.some((m) => (m.alg || 1) < SECTIONS_ALG) && !triedSet().includes(songKey(song) + '|' + trackType + '|a' + SECTIONS_ALG)) {
+      markTried(song, '|a' + SECTIONS_ALG);
+      autoDetect({ auto: true, replaceAuto: true, upgrade: true });
+    }
+    return;
+  }
   if (triedSet().includes(songKey(song) + '|' + trackType)) return;
   autoDetect({ auto: true });
 }
@@ -731,9 +742,10 @@ export async function computeSections(s, buffer, type, gridP) {
     // Sin guía, letra con acordes: los cambios de textura (pegados al compás real) son los
     // candidatos; los acordes y el orden de la letra eligen cuáles son secciones y su nombre.
     // (Medido con las guías de 20 secuencias: más cortes en su sitio que el método anterior.)
+    // Cualquier compás puede ser inicio de sección (no solo los cambios de textura) y cuenta la
+    // duración típica (4/8/12/16 compases). Medido con las guías de 23 secuencias: F 44 % → 53 %.
     const k = keyOffset(lyr, det, (s.audio && s.audio.pitch) || 0).k;
-    const cand = raw.map((x) => { let b = x.atSec; for (const d of g.downbeats) if (Math.abs(d - x.atSec) < Math.abs(b - x.atSec) || b === x.atSec) b = d; return b; });
-    found = alignSections(lyr, det, g, k, { duration: dur, guide: cand })
+    found = alignSectionsPhrase(lyr, det, g, k, { duration: dur, novelty: raw.map((x) => x.atSec) })
       .filter((m) => m.t < dur - 1).map((m) => ({ label: m.label, t: Math.round(m.t * 1000) / 1000 }));
   } else if (lyr.length >= 2 && raw.length >= 2) {
     const segs = raw.map((x, i) => ({ s: x.atSec, e: i + 1 < raw.length ? raw[i + 1].atSec : dur, cueId: x.cueId }));
@@ -749,7 +761,7 @@ export async function computeSections(s, buffer, type, gridP) {
   return { found, how };
 }
 
-async function autoDetect({ auto = false, replaceAuto = false } = {}) {
+async function autoDetect({ auto = false, replaceAuto = false, upgrade = false } = {}) {
   const s = song, a = audio;
   if (!s || !a || !a.buffer || detecting) return;
   if (!auto && !guardEdit()) return;
@@ -776,10 +788,10 @@ async function autoDetect({ auto = false, replaceAuto = false } = {}) {
   if (auto && !replaceAuto && getMarkers().length) return;      // alguien las marcó mientras tanto
   if (replaceAuto && getMarkers().some((m) => !m.auto)) return;
   const prev = getMarkers().map((m) => ({ ...m }));
-  setMarkers(found.map((m) => ({ id: uid(), label: m.label, t: m.t, auto: true })));
+  setMarkers(found.map((m) => ({ id: uid(), label: m.label, t: m.t, auto: true, alg: SECTIONS_ALG })));
   persist(); renderMarkers();
   const hint = how === 'sync' ? ' con la letra sincronizada' : (lyricLines(s.lyrics).length && !getLyricSync(s, trackType) ? '. Para clavarlas al compás, sincroniza la letra (Letra → Sincronizar)' : '');
-  window.showToast?.(`${found.length} secciones marcadas automáticamente${hint}. Arrastra o renombra las que no cuadren.`, 'success', {
+  window.showToast?.(upgrade ? `Secciones actualizadas con el método nuevo (más exacto): ${found.length}. Si preferías las de antes, deshazlo.` : `${found.length} secciones marcadas automáticamente${hint}. Arrastra o renombra las que no cuadren.`, 'success', {
     action: { label: 'Deshacer', onClick: () => { if (song !== s) return; setMarkers(prev); persist(); renderMarkers(); } },
     ttl: 10000,
   });
