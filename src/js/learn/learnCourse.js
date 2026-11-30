@@ -170,7 +170,7 @@ export function openCourse(host, courseId, { lesson = null, go } = {}) {
         const l = c.lessons[li], yt = l.video ? youtubeId(l.video) : null;
         const score = Object.values(quizState).filter((x) => x.picked === x.answer).length;
         if (yt) sv('livepads.learn.quiz.' + yt, Math.max(score, ld('livepads.learn.quiz.' + yt, 0) || 0));
-        if (score === Object.keys(quizState).length) { markDone(lessonKey(c, li)); window.showToast?.('✓ ¡Repaso perfecto! Lección completada.', 'success'); const b = host.querySelector(`.ln-toc [data-lesson="${li}"]`); if (b) { b.classList.add('is-done'); b.querySelector('i').textContent = '✓'; } }
+        if (score === Object.keys(quizState).length) { markDone(lessonKey(c, li)); window.showToast?.('¡Repaso perfecto! Lección completada.', 'success'); const b = host.querySelector(`.ln-toc [data-lesson="${li}"]`); if (b) { b.classList.add('is-done'); b.querySelector('i').textContent = '✓'; } }
       }
       return;
     }
@@ -202,7 +202,7 @@ export function openICourse(host, courseId, { lessonId = null, go } = {}) {
     const d = idoneSet();
     host.innerHTML = `<div class="ln-player"><div class="ln-player-top"><button type="button" class="ln-back" data-act="back">← Cursos</button><h2>${esc(c.title)}</h2><span class="ln-hint">${icourseProgress(c).n} de ${icourseProgress(c).t}</span></div>
       <p class="ln-hint" style="text-align:left">${esc(c.subtitle)}</p>
-      ${c.units.map((u) => `<section class="ln-section"><h3>${esc(u.title)}</h3><p class="ln-sub">${esc(u.desc)}</p><div class="ln-grid">${u.lessons.map((l) => `<button type="button" class="ln-card" data-lid="${esc(l.id)}"><b>${d.has(l.id) ? '✓ ' : ''}${esc(l.title)}</b><small>${l.steps.length} pasos</small></button>`).join('')}</div></section>`).join('')}
+      ${c.units.map((u) => `<section class="ln-section"><h3>${esc(u.title)}</h3><p class="ln-sub">${esc(u.desc)}</p><div class="ln-exlist">${u.lessons.map((l, li) => `<button type="button" class="ln-ex${d.has(l.id) ? ' is-done' : ''}" data-lid="${esc(l.id)}" style="--g:${d.has(l.id) ? 'var(--ln-ok)' : (c.color || 'var(--accent)')}"><span class="ln-ex-ic ln-ex-num">${d.has(l.id) ? '✓' : li + 1}</span><span class="ln-ex-txt"><b>${esc(l.title)}</b><small>${l.steps.length} pasos${d.has(l.id) ? ' · hecha' : ''}</small></span><span class="ln-ex-go" aria-hidden="true">›</span></button>`).join('')}</div></section>`).join('')}
     </div>`;
   }
   function render() {
@@ -233,7 +233,7 @@ export function openICourse(host, courseId, { lessonId = null, go } = {}) {
       stopAll();
       if (step >= lesson.steps.length - 1) {
         const d = idoneSet(); d.add(lesson.id); sv(IDONE_KEY, [...d]);
-        window.showToast?.(`✓ Lección completada: ${lesson.title}`, 'success');
+        window.showToast?.(`Lección completada: ${lesson.title}`, 'success');
         const i = all.findIndex((l) => l.id === lesson.id);
         lesson = all[i + 1] || null; step = 0; picked = null; render(); return;
       }

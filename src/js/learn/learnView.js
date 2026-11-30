@@ -25,6 +25,21 @@ const ld = (k, d) => { try { const v = localStorage.getItem(k); return v == null
 const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
 const open = (url) => { try { window.electronAPI?.openExternal ? window.electronAPI.openExternal(url) : window.open(url, '_blank'); } catch (_) {} };
 
+// Iconos de cada tema (trazo, como los de la app).
+const ic = (p) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const DOC_ICON = ic('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>');
+const PLAY_ICON = ic('<path d="M8 5v14l11-7z"/>');
+const GROUP_ICON = {
+  oido: ic('<path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/>'),
+  acordes: ic('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+  melodia: ic('<path d="M3 17c3-6 5-6 8-2s5 4 10-4"/>'),
+  ritmo: ic('<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v6c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M7 3.5l3 3.8M17 3.5l-3 3.8"/>'),
+  lectura: ic('<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/><circle cx="9" cy="14" r="2" fill="currentColor"/><path d="M11 14V5"/>'),
+  instrumentos: ic('<path d="M19.5 2.5l2 2-3.2 3.2-2-2z"/><path d="M16.3 7.7l-4.2 4.2"/><path d="M11.4 8.9c-1.6-.5-3.6 0-4.9 1.3-.8.8-1 1.8-.8 2.6-1.4.2-2.6.9-3.3 2-1.2 2 0 4.7 2.4 5.7 2 .9 4.3.4 5.3-1.4.4-.7.6-1.5.5-2.3.9.2 1.8 0 2.6-.8 1.3-1.3 1.8-3.3 1.3-4.9"/>'),
+  voz: ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  sonido: ic('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),
+};
+
 let root = null, host = null, dispose = null;
 let tab = ld('livepads.learn.tab', 'exercises');
 let role = ld('livepads.learn.role', '');
@@ -123,40 +138,49 @@ function exercisesTab() {
     let lvl = 1; for (let l = 1; l <= e.levels; l++) if (P.isUnlocked(st, e.id, l)) lvl = l;
     const b = P.best(st, e.id, lvl), plays = P.exPlays(st, e.id);
     const g = GROUPS.find((x) => x.id === e.group);
-    return `<button type="button" class="ln-card" data-go="ex:${e.id}" style="border-left:3px solid ${g ? g.color : 'var(--accent)'}">${e.isNew ? '<span class="ln-new">Nuevo</span>' : ''}<b>${esc(e.title)}</b><small>${esc(e.subtitle)}</small><span class="ln-meta"><span>Nivel ${lvl} de ${e.levels}</span>${plays ? `<span class="ln-stars">${'★'.repeat(starsFor(b))}${'☆'.repeat(3 - starsFor(b))}</span>` : '<span>sin empezar</span>'}${e.listens ? '<span title="Se escucha">🎧</span>' : ''}</span></button>`;
+    const stars = starsFor(b);
+    // Fila: icono del tema (su color va ahí, no en un borde), título y, a la derecha, el nivel.
+    return `<button type="button" class="ln-ex" data-go="ex:${e.id}" style="--g:${g ? g.color : 'var(--accent)'}">
+      <span class="ln-ex-ic">${GROUP_ICON[e.group] || GROUP_ICON.oido}</span>
+      <span class="ln-ex-txt"><b>${esc(e.title)}${e.isNew ? ' <em class="ln-ex-new">nuevo</em>' : ''}</b><small>${esc(e.subtitle)}</small></span>
+      <span class="ln-ex-lvl" title="${plays ? `Tu mejor en el nivel ${lvl}: ${b} de 10` : 'Sin empezar'}"><span>Nivel ${lvl}<i>/${e.levels}</i></span><span class="ln-ex-steps">${Array.from({ length: e.levels }, (_, i) => `<i class="${i < lvl - 1 ? 'is-done' : i === lvl - 1 && plays ? 'is-now' : ''}"></i>`).join('')}</span>${plays ? `<span class="ln-stars">${'★'.repeat(stars)}<span class="ln-off">${'★'.repeat(3 - stars)}</span></span>` : ''}</span>
+    </button>`;
   };
   return `<div class="ln-chips"><button type="button" class="ln-chip${!role ? ' is-on' : ''}" data-role="">Todos</button>${ROLES.map((r) => `<button type="button" class="ln-chip${role === r ? ' is-on' : ''}" data-role="${esc(r)}">${esc(r)}</button>`).join('')}
       <span style="flex:1"></span><button type="button" class="ln-chip" data-act="latin" title="Cómo se nombran las notas">${getLatinNames() ? 'Do Re Mi' : 'C D E'}</button></div>
-    ${GROUPS.map((g) => { const ex = list.filter((e) => e.group === g.id); return ex.length ? `<section class="ln-section"><h3>${esc(g.title)}</h3><p class="ln-sub">${esc(g.subtitle || '')}</p><div class="ln-grid">${ex.map(card).join('')}</div></section>` : ''; }).join('')}`;
+    ${GROUPS.map((g) => { const ex = list.filter((e) => e.group === g.id); return ex.length ? `<section class="ln-section"><h3>${esc(g.title)}</h3><p class="ln-sub">${esc(g.subtitle || '')}</p><div class="ln-exlist">${ex.map(card).join('')}</div></section>` : ''; }).join('')}`;
 }
 
 function coursesTab() {
-  const icard = (c) => { const p = icourseProgress(c); return `<button type="button" class="ln-card" data-go="icourse:${c.id}" style="border-left:3px solid ${c.color}"><b>${esc(c.title)}</b><small>${esc(c.subtitle)}</small><div class="ln-bar"><i style="width:${p.t ? (p.n / p.t) * 100 : 0}%"></i></div><span class="ln-meta">${p.n} de ${p.t} lecciones</span></button>`; };
-  const card = (c) => { const n = courseProgress(c); return `<button type="button" class="ln-card" data-go="course:${c.id}"><span class="ln-hint" style="text-align:left">${c.kind === 'video' ? '▶ Vídeo' : '📝 Práctica'} · ${esc(c.level || '')}</span><b>${esc(c.title)}</b><small>${esc(c.description)}</small><div class="ln-bar"><i style="width:${(n / c.lessons.length) * 100}%"></i></div><span class="ln-meta">${n} de ${c.lessons.length} lecciones${c.audience ? ` · ${esc(c.audience)}` : ''}</span></button>`; };
+  const prog = (n, t, unit) => `<span class="ln-ex-lvl"><span>${n}<i>/${t} ${unit}</i></span><span class="ln-bar" style="width:90px"><i style="width:${t ? (n / t) * 100 : 0}%"></i></span></span>`;
+  const icard = (c) => { const p = icourseProgress(c); return `<button type="button" class="ln-ex" data-go="icourse:${c.id}" style="--g:${c.color}"><span class="ln-ex-ic">${GROUP_ICON.lectura}</span><span class="ln-ex-txt"><b>${esc(c.title)}</b><small>${esc(c.subtitle)}</small></span>${prog(p.n, p.t, 'lecciones')}</button>`; };
+  const VID = ic('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>'), TXT = ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>');
+  const card = (c) => { const n = courseProgress(c); return `<button type="button" class="ln-ex" data-go="course:${c.id}" style="--g:${c.kind === 'video' ? '#ef4444' : '#22c55e'}"><span class="ln-ex-ic">${c.kind === 'video' ? VID : TXT}</span><span class="ln-ex-txt"><b>${esc(c.title)}</b><small>${esc(c.description)}</small><small class="ln-ex-meta">${c.kind === 'video' ? 'Vídeo' : 'Práctica'}${c.level ? ` · ${esc(c.level)}` : ''}${c.audience ? ` · ${esc(c.audience)}` : ''}</small></span>${prog(n, c.lessons.length, 'lecciones')}</button>`; };
   const vids = COURSES.filter((c) => c.kind === 'video' && c.id !== 'v-biblioteca'), texts = COURSES.filter((c) => c.kind === 'text');
   const cats = [...new Set(texts.map((c) => c.category))];
   // Continuar: el primer curso empezado y sin terminar.
   const started = COURSES.find((c) => { const n = courseProgress(c); return n > 0 && n < c.lessons.length; });
-  return `${started ? `<section class="ln-section"><h3>Continuar aprendiendo</h3><div class="ln-grid">${card(started)}</div></section>` : ''}
-    <section class="ln-section"><h3>Aprende a leer música</h3><p class="ln-sub">Cursos interactivos paso a paso: escuchas, respondes y practicas.</p><div class="ln-grid">${ICOURSES.map(icard).join('')}</div></section>
-    <section class="ln-section"><h3>Cursos en vídeo</h3><p class="ln-sub">Lecciones de YouTube seleccionadas, con repaso, reflexión y práctica.</p><div class="ln-grid">${vids.map(card).join('')}</div></section>
-    ${cats.map((cat) => `<section class="ln-section"><h3>${esc(cat)} · práctica</h3><div class="ln-grid">${texts.filter((c) => c.category === cat).map(card).join('')}</div></section>`).join('')}`;
+  return `${started ? `<section class="ln-section"><h3>Continuar aprendiendo</h3><div class="ln-exlist">${card(started)}</div></section>` : ''}
+    <section class="ln-section"><h3>Aprende a leer música</h3><p class="ln-sub">Cursos interactivos paso a paso: escuchas, respondes y practicas.</p><div class="ln-exlist">${ICOURSES.map(icard).join('')}</div></section>
+    <section class="ln-section"><h3>Cursos en vídeo</h3><p class="ln-sub">Lecciones de YouTube seleccionadas, con repaso, reflexión y práctica.</p><div class="ln-exlist">${vids.map(card).join('')}</div></section>
+    ${cats.map((cat) => `<section class="ln-section"><h3>${esc(cat)} · práctica</h3><div class="ln-exlist">${texts.filter((c) => c.category === cat).map(card).join('')}</div></section>`).join('')}`;
 }
 
 function resourcesTab() {
   const lib = COURSES.find((c) => c.id === 'v-biblioteca');
   const links = lib ? lib.lessons.map((l) => { const m = l.content.match(/\[enlace:([^|\]]+)\|([^\]]+)\]/); return m ? { title: l.title, url: m[1], label: m[2], desc: l.content.split('\n')[0].replace(/\[enlace:[^\]]+\]/, '').trim() } : null; }).filter(Boolean) : [];
   const chans = channelsFrom(COURSES);
-  const tools = [['metro', 'Metrónomo', '🥁'], ['tuner', 'Afinador', '🎚'], ['tone', 'Piano y tono de referencia', '🎹'], ['chords', 'Detectar acordes', '🎼'], ['grooves', 'Caja de ritmos', '🥁'], ['guitar', 'Guitarra y bajo', '🎸']];
+  const tools = [['metro', 'Metrónomo', 'ritmo'], ['tuner', 'Afinador', 'oido'], ['tone', 'Piano y tono de referencia', 'acordes'], ['chords', 'Detectar acordes', 'lectura'], ['grooves', 'Caja de ritmos', 'ritmo'], ['guitar', 'Guitarra y bajo', 'instrumentos']];
   const KIND = { web: 'Artículo', pdf: 'PDF', playlist: 'Lista de YouTube' };
-  return `<section class="ln-section"><h3>Guías interactivas</h3><div class="ln-grid">
-      <button type="button" class="ln-card" data-go="guide:campo"><b>🎹 Campo armónico</b><small>Los 7 acordes de cada tono y las progresiones más usadas, para escucharlas.</small></button>
-      <button type="button" class="ln-card" data-go="guide:checklists"><b>✅ Listas de verificación</b><small>Antes del ensayo, del domingo y del sonido: que no se olvide nada.</small></button>
-      <button type="button" class="ln-card" data-go="guide:versiculos"><b>📖 Adoración en la Biblia</b><small>Versículos para el corazón del adorador, con su aplicación.</small></button>
+  const row = (go, icon, color, title, sub) => `<button type="button" class="ln-ex" data-go="${go}" style="--g:${color}"><span class="ln-ex-ic">${icon}</span><span class="ln-ex-txt"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="ln-ex-go" aria-hidden="true">›</span></button>`;
+  return `<section class="ln-section"><h3>Guías interactivas</h3><div class="ln-exlist">
+      ${row('guide:campo', GROUP_ICON.acordes, '#8b5cf6', 'Campo armónico', 'Los 7 acordes de cada tono y las progresiones más usadas, para escucharlas.')}
+      ${row('guide:checklists', ic('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'), '#22c55e', 'Listas de verificación', 'Antes del ensayo, del domingo y del sonido: que no se olvide nada.')}
+      ${row('guide:versiculos', ic('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>'), '#f59e0b', 'Adoración en la Biblia', 'Versículos para el corazón del adorador, con su aplicación.')}
     </div></section>
-    <section class="ln-section"><h3>Herramientas</h3><div class="ln-grid">${tools.map(([id, t, ic]) => `<button type="button" class="ln-card" data-go="tool:${id}"><b>${ic} ${esc(t)}</b><small>Se abre en Pads.</small></button>`).join('')}</div></section>
-    ${links.length ? `<section class="ln-section"><h3>Libros y guías gratuitas</h3><div class="ln-grid">${links.map((l) => `<button type="button" class="ln-link" data-url="${esc(l.url)}"><span><b>${esc(l.title)}</b><small>${esc(l.desc || l.label)}</small></span></button>`).join('')}</div></section>` : ''}
-    ${RES_CATEGORIES.map((cat) => { const items = LIBRARY.filter((x) => x.category === cat); return items.length ? `<section class="ln-section"><h3>${esc(cat)}</h3><div class="ln-grid">${items.map((x) => `<button type="button" class="ln-link" data-url="${esc(x.url)}"><span><b>${esc(x.title)}</b><small>${esc(KIND[x.kind] || '')}${x.author ? ` · ${esc(x.author)}` : ''}</small><small>${esc(x.desc || '')}</small></span></button>`).join('')}</div></section>` : ''; }).join('')}
+    <section class="ln-section"><h3>Herramientas</h3><div class="ln-exlist">${tools.map(([id, t, grp]) => row(`tool:${id}`, GROUP_ICON[grp], 'var(--accent)', t, 'Se abre en Pads.')).join('')}</div></section>
+    ${links.length ? `<section class="ln-section"><h3>Libros y guías gratuitas</h3><div class="ln-exlist">${links.map((l) => `<button type="button" class="ln-ex" data-url="${esc(l.url)}" style="--g:#0ea5e9"><span class="ln-ex-ic">${DOC_ICON}</span><span class="ln-ex-txt"><b>${esc(l.title)}</b><small>${esc(l.desc || l.label)}</small></span><span class="ln-ex-go" aria-hidden="true">↗</span></button>`).join('')}</div></section>` : ''}
+    ${RES_CATEGORIES.map((cat) => { const items = LIBRARY.filter((x) => x.category === cat); return items.length ? `<section class="ln-section"><h3>${esc(cat)}</h3><div class="ln-exlist">${items.map((x) => `<button type="button" class="ln-ex" data-url="${esc(x.url)}" style="--g:${x.kind === 'playlist' ? '#ef4444' : x.kind === 'pdf' ? '#f59e0b' : '#0ea5e9'}"><span class="ln-ex-ic">${x.kind === 'playlist' ? PLAY_ICON : DOC_ICON}</span><span class="ln-ex-txt"><b>${esc(x.title)}</b><small>${esc(x.desc || '')}</small><span class="ln-ex-meta">${esc(KIND[x.kind] || '')}${x.author ? ` · ${esc(x.author)}` : ''}</span></span><span class="ln-ex-go" aria-hidden="true">↗</span></button>`).join('')}</div></section>` : ''; }).join('')}
     ${chans.length ? `<section class="ln-section"><h3>Canales para seguir</h3><div class="ln-chips">${chans.map((c) => `<button type="button" class="ln-chip" data-url="https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}">▶ ${esc(c.name)}</button>`).join('')}</div></section>` : ''}`;
 }
 
