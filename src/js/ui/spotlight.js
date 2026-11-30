@@ -26,6 +26,8 @@ const COMMANDS = [
   { id: 'cmd:sync',     label: 'Sincronizar librería',  hint: '',        selector: '#btn-sync-gi' },
   { id: 'cmd:settings', label: 'Abrir Ajustes',            hint: '☰',       selector: '#btn-menu' },
   { id: 'cmd:midilearn',label: 'Modo Mapeo MIDI / Teclado', hint: '',       selector: '#menu-midi-learn', viaMenu: true },
+  { id: 'cmd:guitar',   label: 'Guitarra y bajo (acordes, rasgueo y tablatura)', hint: '', selector: '#btn-guitar' },
+  { id: 'cmd:grooves',  label: 'Caja de ritmos',           hint: '',        selector: '#btn-grooves' },
 ];
 // Paneles, temas, modo en vivo y canciones del servicio los aporta app.js vía
 // registerSpotlightProvider().

@@ -6,7 +6,10 @@
 
 body[data-workspace="stems"] #pad-bank-picker,
 body[data-workspace="stems"] #kit-bank-picker,
-body[data-workspace="stems"] #midi-learn-overlay {
+body[data-workspace="stems"] #midi-learn-overlay,
+body[data-workspace="learn"] #pad-bank-picker,
+body[data-workspace="learn"] #kit-bank-picker,
+body[data-workspace="learn"] #midi-learn-overlay {
   display: none !important;
 }
 /* Cambio de pantalla instantáneo: Pads y Stems ocupan la MISMA celda (grid) y la
@@ -20,12 +23,16 @@ body[data-workspace="stems"] #midi-learn-overlay {
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
 }
-#body, #workspace-stems { grid-area: 2 / 1; min-height: 0; min-width: 0; }
+#body, #workspace-stems, #workspace-learn { grid-area: 2 / 1; min-height: 0; min-width: 0; }
 #stage, #now-playing-banner, #seq-wave, #track-player-bar { contain-intrinsic-size: auto none; }
 body[data-workspace="stems"] #stage,
 body[data-workspace="stems"] #now-playing-banner,
 body[data-workspace="stems"] #seq-wave,
-body[data-workspace="stems"] #track-player-bar {
+body[data-workspace="stems"] #track-player-bar,
+body[data-workspace="learn"] #stage,
+body[data-workspace="learn"] #now-playing-banner,
+body[data-workspace="learn"] #seq-wave,
+body[data-workspace="learn"] #track-player-bar {
   content-visibility: hidden;
   visibility: hidden;      /* su propio fondo tampoco (la barra lleva z-index alto como item flex) */
 }

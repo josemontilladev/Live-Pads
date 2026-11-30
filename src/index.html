@@ -44,6 +44,7 @@
         <span class="ws-indicator" aria-hidden="true"></span>
         <button class="ws-tab is-active" data-workspace="pads" role="tab" aria-selected="true" title="Workspace Pads (Tab)">Pads</button>
         <button class="ws-tab" data-workspace="stems" role="tab" aria-selected="false" title="Workspace Stems (Tab)">Stems</button>
+        <button class="ws-tab" data-workspace="learn" role="tab" aria-selected="false" title="Aprender: ejercicios, cursos y recursos para mejorar como músico">Aprender</button>
       </div>
     </div>
 
@@ -96,6 +97,9 @@
         </button>
         <button class="icon-btn" id="btn-grooves" title="Caja de ritmos — loops de batería por género o hechos por ti, al tempo del metrónomo" aria-label="Caja de ritmos" aria-pressed="false">
           <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v6c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M7 3.5l3 3.8M17 3.5l-3 3.8"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-guitar" title="Guitarra y bajo — acordes, rasgueo y línea de bajo de la canción que suena, siguiéndola compás a compás" aria-label="Guitarra y bajo" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 2.5l2 2-3.2 3.2-2-2z"/><path d="M16.3 7.7l-4.2 4.2"/><path d="M11.4 8.9c-1.6-.5-3.6 0-4.9 1.3-.8.8-1 1.8-.8 2.6-1.4.2-2.6.9-3.3 2-1.2 2 0 4.7 2.4 5.7 2 .9 4.3.4 5.3-1.4.4-.7.6-1.5.5-2.3.9.2 1.8 0 2.6-.8 1.3-1.3 1.8-3.3 1.3-4.9"/><circle cx="8.6" cy="15.4" r="1.4"/></svg>
         </button>
         <button class="icon-btn" id="btn-companion" title="Companion — letra y acordes en el móvil de cada músico (QR o código)" aria-label="Companion" aria-pressed="false">
           <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/><path d="M9.5 7.5h5M9.5 10.5h5M9.5 13.5h3"/></svg>
@@ -1017,6 +1021,7 @@
 
   <!-- ═══ STEMS WORKSPACE (sibling of #body, switched in by topbar tabs) ═══ -->
   <div id="workspace-stems" class="hidden"></div>
+  <div id="workspace-learn" class="hidden"></div>
 
   <!-- Overlays -->
   <div id="menu-overlay" class="hidden" onclick="closeMenu()"></div>

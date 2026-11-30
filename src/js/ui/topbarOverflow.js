@@ -9,7 +9,7 @@
 import { openCardMoreMenu, closeCardMoreMenu } from './cardMoreMenu.js';
 
 // De la primera en esconderse a la última. «Modo en vivo» y «Actualizaciones» siempre a la vista.
-const ORDER = ['btn-chords-pads', 'btn-vocal', 'btn-tuner-pads', 'btn-piano-pads', 'btn-grooves', 'btn-metro-pads', 'btn-companion', 'btn-cues'];
+const ORDER = ['btn-chords-pads', 'btn-vocal', 'btn-tuner-pads', 'btn-piano-pads', 'btn-grooves', 'btn-guitar', 'btn-metro-pads', 'btn-companion', 'btn-cues'];
 const SVG_MORE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
 
 let more = null, raf = 0, mo = null;

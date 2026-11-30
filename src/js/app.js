@@ -423,6 +423,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   q('#tp-planb-btn')?.addEventListener('click', planB); paintPlanB();   // Plan B al instante (pad + click)
   import('./ui/vuMeter.js').then((m) => m.initVuMeter()).catch(() => {});   // vúmetro con aviso de saturación
   import('./live/nextCue.js').then((m) => m.initNextCue()).catch(() => {});   // avisos entre canciones
+  import('./guitar/guitarTool.js').then((m) => m.initGuitarTool()).catch(() => {});   // Guitarra y bajo (cabecera)
   import('./live/miniPlayer.js').then((m) => { m.initMiniPlayer({
     // Pad y clic desde el reproductor flotante (el mismo efecto que tocar su tecla / el metrónomo).
     padToggle: () => { const k = getActiveKey() || getPreparedPadKey(); if (k) onKeyClick(k); },
@@ -1414,6 +1415,7 @@ function spotlightProviderItems() {
   items.push({ id: 'cmd:next', kind: 'command', label: 'Canción siguiente del servicio', sub: '↓', search: 'siguiente próxima servicio', run: serviceNextSong });
   items.push({ id: 'cmd:ws-pads', kind: 'command', label: 'Ir a Pads', sub: 'Tab', search: 'pads workspace espacio', run: () => q('.ws-tab[data-workspace="pads"]')?.click() });
   items.push({ id: 'cmd:ws-stems', kind: 'command', label: 'Ir a Stems', sub: 'Tab', search: 'stems workspace espacio editor', run: () => q('.ws-tab[data-workspace="stems"]')?.click() });
+  items.push({ id: 'cmd:ws-learn', kind: 'command', label: 'Ir a Aprender', sub: 'Ejercicios, cursos y recursos', search: 'aprender ejercicios cursos entrenamiento oido teoria recursos', run: () => q('.ws-tab[data-workspace="learn"]')?.click() });
   for (const [tab, label] of SIDEBAR_PANELS) {
     items.push({ id: `tab:${tab}`, kind: 'panel', label, sub: 'Panel', search: `${label} ajustes panel abrir`, run: () => openSidebarTab(tab) });
   }
@@ -1775,8 +1777,10 @@ function bindWorkspaceSwitcher() {
     // Como un interruptor: pulsar la opción que ya está activa cambia a la otra (solo con un clic
     // real; los .click() de la búsqueda rápida «Ir a Pads/Stems» siguen yendo a esa opción).
     tab.onclick = (e) => {
-      const other = tab.dataset.workspace === 'stems' ? 'pads' : 'stems';
-      applyWorkspace(e && e.isTrusted && tab.classList.contains('is-active') ? other : tab.dataset.workspace, { smooth: true });
+      // Pads ↔ Stems como interruptor; «Aprender» es una pestaña normal (pulsarla otra vez no cambia nada).
+      const ws = tab.dataset.workspace;
+      const other = ws === 'stems' ? 'pads' : ws === 'pads' ? 'stems' : 'learn';
+      applyWorkspace(e && e.isTrusted && tab.classList.contains('is-active') ? other : ws, { smooth: true });
     };
   });
 }
@@ -1786,7 +1790,7 @@ function bindWorkspaceSwitcher() {
 // página entera, la perilla a veces daba un salto en vez de deslizarse.
 let wsSwapToken = 0;
 function applyWorkspace(name, { smooth = false } = {}) {
-  const valid = name === 'stems' ? 'stems' : 'pads';
+  const valid = name === 'stems' || name === 'learn' ? name : 'pads';
   if (smooth && activeWorkspace() !== valid) {
     qa('.ws-tab').forEach(t => {
       const isActive = t.dataset.workspace === valid;
@@ -1798,7 +1802,7 @@ function applyWorkspace(name, { smooth = false } = {}) {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (token !== wsSwapToken) return;
       applyWorkspace(valid);
-      const shown = valid === 'stems' ? q('#workspace-stems') : body;
+      const shown = valid === 'stems' ? q('#workspace-stems') : valid === 'learn' ? q('#workspace-learn') : body;
       if (shown && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         shown.classList.remove('ws-fade'); shown.classList.add('ws-fade');
         shown.addEventListener('animationend', () => shown.classList.remove('ws-fade'), { once: true });
@@ -1813,6 +1817,8 @@ function applyWorkspace(name, { smooth = false } = {}) {
   // still work from the Stems workspace.
   const stems = q('#workspace-stems');
   if (stems) stems.classList.toggle('hidden', valid !== 'stems');
+  const learn = q('#workspace-learn');
+  if (learn) learn.classList.toggle('hidden', valid !== 'learn');
 
   // Tab buttons + sliding indicator.
   qa('.ws-tab').forEach(t => {
@@ -1836,7 +1842,7 @@ function applyWorkspace(name, { smooth = false } = {}) {
   if (valid === 'stems' && isPadsPianoOpen()) closePadsPiano();
   // Switch the active MIDI map so Pads and Stems use fully independent
   // mappings (a control mapped in one never fires in the other).
-  setMidiScope(valid);
+  setMidiScope(valid === 'learn' ? 'pads' : valid);
   try { localStorage.setItem(WS_KEY, valid); } catch (e) {}
 
   // First-run tutorial fires the very first time the user enters each
@@ -1848,6 +1854,9 @@ function applyWorkspace(name, { smooth = false } = {}) {
       if (document.documentElement.dataset.themeStyle === 'flat') import('./ui/flatKnobs.js').then(m => m.ensureFlatKnobs()).catch(() => {});
       if (activeWorkspace() === 'stems') maybeStartTour();
     }));
+  } else if (valid === 'learn') {
+    // «Aprender» se carga la primera vez que se entra (ejercicios, cursos y recursos).
+    import('./learn/learnView.js').then((m) => m.mountLearn(q('#workspace-learn'))).catch((err) => console.error('[LivePads] Aprender:', err));
   } else {
     authGateReady.then(() => { if (activeWorkspace() === 'pads') maybeStartPadsTour(); });
   }
@@ -2479,7 +2488,7 @@ function onKey(e) {
   if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
     e.preventDefault();
     const current = document.body.dataset.workspace || 'pads';
-    const target = current === 'stems' ? 'pads' : 'stems';
+    const target = current === 'pads' ? 'stems' : current === 'stems' ? 'learn' : 'pads';
     document.querySelector(`.ws-tab[data-workspace="${target}"]`)?.click();
     return;
   }
@@ -2488,6 +2497,8 @@ function onKey(e) {
   // M drops a marker, and Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) drive the
   // undo stack. Nothing else from the Pads keymap should reach the user
   // when they're working in the Stems editor.
+  // En «Aprender» el teclado es de los ejercicios: nada de pads ni reproductor.
+  if (document.body.dataset.workspace === 'learn') return;
   if (document.body.dataset.workspace === 'stems') {
     // stemsWS is always loaded here (entering the Stems tab loads it).
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) {

@@ -1,0 +1,125 @@
+/* ════════ Guitarra y bajo (guitar/guitarTool.js) — panel flotante, como la Caja de ritmos ════════ */
+#guitar-overlay { position: fixed; inset: 0; z-index: 8640; pointer-events: none; opacity: 0; transition: opacity .18s ease; }
+#guitar-overlay.open { opacity: 1; }
+#guitar-overlay[hidden] { display: none; }
+.gb-panel {
+  --gb-bg: var(--bg-card, #0e1014); --gb-card: var(--bg-surface, #15181e); --gb-line: color-mix(in srgb, var(--text) 9%, transparent);
+  --gb-dim: color-mix(in srgb, var(--text) 55%, transparent); --gb-str: color-mix(in srgb, var(--text) 22%, transparent);
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  pointer-events: auto; width: min(980px, 96vw); max-height: calc(100vh - 16px); overflow: auto;
+  background: var(--gb-bg); color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); border-radius: 18px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.7); padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; font-family: inherit;
+}
+.gb-top { display: flex; align-items: center; gap: 10px; margin: 0 -16px; padding: 10px 14px; border-bottom: 1px solid var(--gb-line); cursor: move; user-select: none; flex-wrap: wrap; }
+.gb-dots { opacity: .45; }
+.gb-top h3 { margin: 0; font-size: 15px; font-weight: 800; white-space: nowrap; }
+.gb-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; }
+.gb-info > b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.gb-pill { flex: none; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: color-mix(in srgb, var(--text) 85%, transparent); white-space: nowrap; }
+.gb-views { flex: none; }
+.gb-x { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--gb-dim); cursor: pointer; font-size: 13px; }
+.gb-x:hover { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+
+/* Sección que suena, con su avance */
+.gb-sec { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--gb-card); border: 1px solid var(--gb-line); }
+.gb-sec[hidden] { display: none; }
+.gb-sec b { font-size: 14px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.gb-sec small { color: var(--gb-dim); font-size: 11.5px; white-space: nowrap; }
+.gb-secbar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.gb-secbar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .2s linear; }
+
+.gb-tools { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.gb-tools [hidden] { display: none !important; }
+.gb-pat { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.gb-field { display: flex; flex-direction: column; gap: 4px; color: var(--gb-dim); }
+.gb-field > span { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; }
+.gb-field select { height: 30px; padding: 0 8px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); background: var(--bg-main, #0b0d10); color: var(--text); font: 600 12.5px/1 inherit; font-family: inherit; max-width: 240px; }
+.gb-check { display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 12px; color: color-mix(in srgb, var(--text) 80%, transparent); cursor: pointer; white-space: nowrap; }
+.gb-check input { accent-color: var(--accent); }
+
+.gb-body { display: flex; flex-direction: column; gap: 10px; min-height: 120px; }
+.gb-msg { margin: 18px 4px; color: var(--gb-dim); font-size: 13px; line-height: 1.5; }
+.gb-msg--soft { margin: 0; font-size: 12px; }
+
+/* Dos compases: el que suena y el siguiente */
+.gb-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gb-bar { position: relative; padding: 8px 10px 10px; border-radius: 12px; background: var(--gb-card); border: 1px solid var(--gb-line); min-width: 0; }
+.gb-bar.is-now { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.gb-bar:not(.is-now) { opacity: .72; }
+.gb-bar.is-empty { visibility: hidden; }
+.gb-barhead { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.gb-barnum { border: 0; background: transparent; color: var(--gb-dim); font: 700 11px/1 inherit; font-family: inherit; cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+.gb-barnum:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+.gb-barsec { font-size: 10.5px; font-weight: 700; color: var(--gb-dim); text-transform: uppercase; letter-spacing: .05em; }
+.gb-lane { position: relative; margin-left: 16px; }
+.gb-chords { position: relative; height: 26px; }
+.gb-ch { position: absolute; top: 2px; transform: translateX(-2px); padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.gb-ch.is-carried { background: transparent; border-style: dashed; color: color-mix(in srgb, var(--text) 70%, transparent); }
+
+/* Rasgueo: una casilla por corchea */
+.gb-strum, .gb-beats { display: grid; grid-template-columns: repeat(var(--n), 1fr); }
+.gb-strum { gap: 2px; margin-top: 4px; }
+.gb-slot { height: 46px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; padding: 0; transition: background .1s; }
+.gb-slot svg { width: 18px; height: 26px; }
+.gb-slot:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.gb-slot.is-U { color: color-mix(in srgb, var(--text) 75%, transparent); }
+.gb-slot.is-X { color: var(--gb-dim); }
+.gb-slot.is-play { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.gb-rest { width: 5px; height: 5px; border-radius: 50%; background: var(--gb-str); }
+.gb-beats span { text-align: center; font-size: 11px; font-weight: 700; color: color-mix(in srgb, var(--text) 75%, transparent); }
+.gb-beats span.is-and { color: var(--gb-dim); font-weight: 500; }
+.gb-head { position: absolute; left: 0; top: 26px; bottom: 0; width: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); border-radius: 1px; pointer-events: none; transform: translateX(-1px); z-index: 2; }
+
+/* Tablatura (riffs de guitarra y línea de bajo) */
+.gb-tab { margin-top: 8px; display: flex; flex-direction: column; gap: 0; }
+.gb-string { display: grid; grid-template-columns: 16px 1fr; align-items: center; height: 20px; margin-left: -16px; }
+.gb-string b { font-size: 10px; color: var(--gb-dim); font-weight: 700; }
+.gb-cells { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); height: 100%; }
+.gb-cells::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--gb-str); }
+.gb-cell { position: relative; z-index: 1; border: 0; padding: 0; background: transparent; color: var(--text); font: 800 11px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; cursor: pointer; border-radius: 4px; min-width: 0; }
+.gb-cell.is-beat::after { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 1px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.gb-cell:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.gb-cell.has-f { background: var(--gb-bg); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 60%, transparent); border-radius: 50%; width: 18px; height: 18px; justify-self: center; align-self: center; }
+.gb-cell.is-edit { background: var(--accent) !important; color: var(--on-accent, #111); box-shadow: none; border-radius: 4px; }
+.gb-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gb-cell.is-hold::before, .gb-cell.is-long::before { content: ''; position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: color-mix(in srgb, var(--text) 45%, transparent); z-index: -1; }
+.gb-cell.is-hold::before { left: -1px; right: -1px; }
+.gb-cell.is-long::before { left: 50%; right: -1px; }
+.gb-tab--bass .gb-cell.is-hold::before, .gb-tab--bass .gb-cell.is-long::before { background: color-mix(in srgb, #3b82f6 55%, transparent); }
+.gb-tab--bass .gb-cell.has-f { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #3b82f6 80%, transparent); }
+
+/* Diagramas y siguientes compases */
+.gb-lower { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.gb-lower--bass { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.gb-diags { display: flex; gap: 10px; }
+.gb-diag { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 10px; border-radius: 12px; background: var(--gb-card); border: 1px solid var(--gb-line); --cd-dot: var(--text); color: var(--text); }
+.gb-diag.is-next { opacity: .6; transform: scale(.88); transform-origin: top left; }
+.gb-diag b { font-size: 15px; font-weight: 800; }
+.gb-diag small { font-size: 10.5px; color: var(--gb-dim); }
+.gb-diag svg { width: 96px; height: auto; }
+.gb-nodiag { font-size: 11px; color: var(--gb-dim); display: block; padding: 30px 8px; }
+.gb-next { min-width: 0; }
+.gb-next-t { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gb-dim); margin-bottom: 6px; }
+.gb-nbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
+.gb-nb { display: flex; align-items: baseline; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--gb-line); background: var(--gb-card); color: var(--text); font: 800 13px/1.2 inherit; font-family: inherit; cursor: pointer; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-nb small { font-size: 10px; color: var(--gb-dim); font-weight: 700; }
+.gb-nb:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+.gb-bassmsg { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--gb-card); border: 1px dashed color-mix(in srgb, var(--text) 22%, transparent); }
+.gb-bassmsg p { flex: 1; min-width: 220px; margin: 0; font-size: 12.5px; line-height: 1.5; color: color-mix(in srgb, var(--text) 82%, transparent); }
+.gb-hint { font-size: 11.5px; color: var(--gb-dim); }
+.gb-btn { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); background: transparent; color: var(--text); font: 700 12px/1 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.gb-btn:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.gb-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #111); }
+.gb-btn--primary:hover { background: var(--accent); filter: brightness(1.08); }
+
+@media (min-width: 861px) { .gb-nb.is-n1 { display: none; } }
+/* Ventanas estrechas: un compás debajo del otro */
+@media (max-width: 860px) {
+  .gb-bars { grid-template-columns: 1fr; }
+  .gb-bar:not(.is-now) { display: none; }
+  .gb-lower { grid-template-columns: 1fr; }
+  .gb-panel { padding: 0 10px 10px; }
+  .gb-top { margin: 0 -10px; }
+}
+@media (max-height: 700px) { .gb-slot { height: 36px; } .gb-diag svg { width: 76px; } }

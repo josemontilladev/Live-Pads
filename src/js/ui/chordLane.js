@@ -166,7 +166,8 @@ export function initChordLane(rootEl, seekFn) {
   window.addEventListener('livepads:songs-changed', again);
   window.addEventListener('livepads:library-synced', again);
   window.addEventListener('livepads:chords-ready', (e) => {
-    if (on && e.detail && e.detail.id === id) { result = e.detail.result; render(); }
+    // Los afinados llegan también con la franja apagada (los usa Guitarra y bajo).
+    if (e.detail && e.detail.id === id && id) { result = e.detail.result; shownSig = ''; if (on) render(); }
     checkKeyFromChords(e.detail && e.detail.id, e.detail && e.detail.result);
   });
 }
@@ -234,6 +235,28 @@ async function refine(t, myId) {
   lane.classList.add('is-refining');
   job.finally(() => { if (id === myId) lane.classList.remove('is-refining'); });
 }
+
+/**
+ * Acordes de la pista cargada con su nombre, como los muestra la franja (los de la letra donde
+ * los hay, si no los detectados), aunque la franja esté apagada. Para Guitarra y bajo.
+ * → { segs: [{ s, e, name, guess }], key } o null si no hay pista o no se pudieron sacar.
+ */
+export async function laneSegments(onProgress) {
+  const t = track;
+  if (!t || !t.audio || !t.audio.buffer) return null;
+  await mods();
+  if (track !== t) return null;
+  const cid = T.trackChordId(t.song, t.type, t.audio.buffer);
+  if (id !== cid || !result) {
+    const r = T.cacheGet(cid) || await T.analyzeBufferCached(cid, t.audio.buffer, onProgress).catch(() => null);
+    if (track !== t || !r) return null;
+    id = cid; result = r; shownSig = '';
+    if (on) render();
+  }
+  lastShift = getTrackPitch() || 0;
+  return { segs: segsNow().filter((c) => c.r >= 0).map((c) => ({ s: c.s, e: c.e, name: nameOf(c), guess: !!c.guess })), key: result && Number.isFinite(result.k) ? { k: result.k + lastShift, m: !!result.m } : null };
+}
+export const laneTrack = () => track;
 
 function nameOf(c) {
   const p = prefs();

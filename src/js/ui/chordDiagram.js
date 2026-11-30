@@ -22,7 +22,7 @@ const INTERVALS = {
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 let db = null, dbLoading = null;
-function loadDb() {
+export function loadDb() {
   if (db) return Promise.resolve(db);
   if (!dbLoading) {
     dbLoading = fetch(new URL('../data/chordShapes.json', import.meta.url))
@@ -63,7 +63,7 @@ export function chordNotes(name) {
 }
 
 // ── Dibujo ──
-function guitarSvg(s) {
+export function guitarSvg(s) {
   const W = 120, H = 140, x0 = 22, y0 = 30, sx = 16, fy = 20, frets = 5;
   let g = '';
   for (let i = 0; i <= frets; i++) g += `<line x1="${x0}" y1="${y0 + i * fy}" x2="${x0 + 5 * sx}" y2="${y0 + i * fy}" stroke="currentColor" stroke-opacity=".45" stroke-width="${i === 0 && s.b <= 1 ? 4 : 1}"/>`;

@@ -2129,7 +2129,7 @@ body:has(.dc-pal) .tb-pill { display: none; }
    Un riel con una perilla (.ws-indicator) que se desliza bajo la opción activa;
    las dos opciones miden lo mismo y no tienen fondo propio (antes, con los temas
    planos, parecían dos botones sueltos). Clic en la activa = cambiar a la otra. */
-.workspace-switcher { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; align-items: stretch; padding: 3px; border-radius: 999px; cursor: pointer;
+.workspace-switcher { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: stretch; padding: 3px; border-radius: 999px; cursor: pointer;
   box-shadow: inset 0 1px 3px rgba(0,0,0,.35); }
 .workspace-switcher .ws-tab { min-width: 62px; text-align: center; background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 .workspace-switcher .ws-tab:not(.is-active) { color: var(--text-muted) !important; }
