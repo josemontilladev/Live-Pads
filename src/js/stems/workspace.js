@@ -1768,12 +1768,12 @@ function wireArrangeEvents(root) {
     }
   };
   document.addEventListener('mousedown', (e) => {
-    if (!projDropdown.hidden && !projDropdown.contains(e.target) && e.target !== projToggle) {
+    if (!projDropdown.hidden && !projDropdown.contains(e.target) && !projToggle.contains(e.target)) {
       projDropdown.hidden = true;
     }
   });
   projDropdown.addEventListener('click', async (e) => {
-    const cmd = e.target.dataset.projCmd;
+    const cmd = e.target.closest('[data-proj-cmd]')?.dataset.projCmd;
     if (!cmd) return;
     projDropdown.hidden = true;
     if (cmd === 'new') {
@@ -3466,7 +3466,7 @@ function openSeparateMenu(anchor, id) {
     if (mr.bottom > window.innerHeight) menu.style.top = `${r.top - mr.height - 4}px`;
   });
   menu.querySelectorAll('[data-mode]').forEach(b => {
-    b.onclick = () => { const mode = b.dataset.mode; menu.remove(); onSeparateTrack(id, mode); };
+    b.onclick = () => { const mode = b.dataset.mode; dismiss(); onSeparateTrack(id, mode); };
   });
   const cpuToggle = menu.querySelector('[data-toggle="cpu"]');
   if (cpuToggle) cpuToggle.onclick = (ev) => {
@@ -3476,13 +3476,11 @@ function openSeparateMenu(anchor, id) {
     cpuToggle.textContent = `${next === '1' ? '☑' : '☐'} Forzar CPU (sin GPU)`;
   };
   const cloudBtn = menu.querySelector('[data-action="cloud"]');
-  if (cloudBtn) cloudBtn.onclick = (ev) => { ev.stopPropagation(); menu.remove(); openCloudConfigDialog(); };
-  const close = (ev) => {
-    if (menu.contains(ev.target)) return;
-    menu.remove();
-    document.removeEventListener('mousedown', close, true);
-  };
-  setTimeout(() => document.addEventListener('mousedown', close, true), 0);
+  if (cloudBtn) cloudBtn.onclick = (ev) => { ev.stopPropagation(); dismiss(); openCloudConfigDialog(); };
+  const close = (ev) => { if (!menu.contains(ev.target)) dismiss(); };
+  // Al elegir una opción también se suelta el aviso de clic (antes quedaba colgado).
+  function dismiss() { menu.remove(); document.removeEventListener('mousedown', close, true); }
+  setTimeout(() => { if (menu.isConnected) document.addEventListener('mousedown', close, true); }, 0);
 }
 
 // ── Hybrid cloud separation config ────────────────────────────────
@@ -4876,15 +4874,16 @@ function micErrorMessage(e) {
 async function openTakeMenu(x, y) {
   const inputs = await listInputs();
   const current = takeInputId();
-  const check = (on) => (on ? '✓' : '');
   const calib = getCalibratedLatency(current);
   openContextMenu(x, y, [
-    { icon: check(!current), label: 'Entrada predeterminada de Windows', onSelect: () => writePref(TAKE_INPUT_KEY, '') },
+    { sep: true, label: 'Micrófono' },
+    { checked: !current, label: 'Entrada predeterminada de Windows', onSelect: () => writePref(TAKE_INPUT_KEY, '') },
     ...inputs.filter((d) => d.id && d.id !== 'default').map((d) => ({
-      icon: check(d.id === current), label: esc(d.label), onSelect: () => writePref(TAKE_INPUT_KEY, d.id),
+      checked: d.id === current, label: d.label, onSelect: () => writePref(TAKE_INPUT_KEY, d.id),
     })),
-    { icon: check(takeCountIn()), label: 'Cuenta de entrada (un compás de click)', onSelect: () => writePref(TAKE_COUNTIN_KEY, takeCountIn() ? '0' : '1') },
-    { icon: check(takeMonitor()), label: 'Escucharme mientras grabo (con audífonos)', onSelect: () => writePref(TAKE_MONITOR_KEY, takeMonitor() ? '0' : '1') },
+    { sep: true },
+    { checked: takeCountIn(), label: 'Cuenta de entrada (un compás de click)', onSelect: () => writePref(TAKE_COUNTIN_KEY, takeCountIn() ? '0' : '1') },
+    { checked: takeMonitor(), label: 'Escucharme mientras grabo (con audífonos)', onSelect: () => writePref(TAKE_MONITOR_KEY, takeMonitor() ? '0' : '1') },
     { icon: '⏱', label: calib != null ? `Calibrar latencia (ahora ${Math.round(calib * 1000)} ms)` : 'Calibrar latencia de este equipo…', onSelect: () => runLatencyCalibration() },
   ]);
 }
@@ -6655,7 +6654,8 @@ function openMarkerMenu(x, y, markerId) {
     syncLoopRegion();
   };
   document.addEventListener('mousedown', closeMarkerMenuOnce, { capture: true });
-  document.addEventListener('keydown', closeMarkerMenuOnEsc, { once: true });
+  // Sin `once`: la primera tecla (p. ej. al escribir el BPM) gastaba el aviso y Esc ya no cerraba.
+  document.addEventListener('keydown', closeMarkerMenuOnEsc);
 }
 
 // ── Directo: saltar entre secciones y repetir la actual ──────────────────
@@ -6832,6 +6832,7 @@ function closeMarkerMenu() {
   document.getElementById('stems-marker-menu')?.remove();
   document.getElementById('stems-change-cue-menu')?.remove();
   document.removeEventListener('mousedown', closeMarkerMenuOnce, { capture: true });
+  document.removeEventListener('keydown', closeMarkerMenuOnEsc);
 }
 function openChangeCueMenu(x, y, markerId) {
   const menu = document.createElement('div');
@@ -7670,7 +7671,7 @@ function openSongAudioMenu(anchorEl, song) {
   const n = getSongStems(song).length;
   openCardMoreMenu(anchorEl, [
     ...audioMenuItems(song, onAssigned, { withStems: false }),
-    { label: n ? `Pistas separadas (${n}) · practicar` : 'Pistas separadas (para practicar)…', icon: ICO_STEMS, onSelect: () => openSongStemsDialog(song, { onLoad: loadSongStemsIntoTimeline }) },
+    { label: n ? `Pistas separadas (${n}) · practicar` : 'Subir pistas separadas (multitrack)…', icon: ICO_STEMS, onSelect: () => openSongStemsDialog(song, { onLoad: loadSongStemsIntoTimeline }) },
   ]);
 }
 
@@ -7867,7 +7868,7 @@ function openPlayInTimelineMenu(anchorEl, song) {
     // Si ya está cargada una de las dos, se puede sumar la otra sin vaciar el proyecto.
     ...['sequence', 'original'].filter(k => song.audio?.[k] && songTypeLoaded(song, k === 'sequence' ? 'original' : 'sequence') && !songTypeLoaded(song, k))
       .map(k => ({ label: `Añadir ${k === 'sequence' ? 'la secuencia' : 'el original'} a este proyecto`, icon: ICO_PLAY, onSelect: () => loadSongAudioIntoTimeline(song, [k], { append: true }) })),
-    ...(n ? [{ label: `Practicar por pistas (${n})`, icon: ICO_STEMS, onSelect: () => openSongStemsDialog(song, { onLoad: loadSongStemsIntoTimeline }) }] : []),
+    ...(n ? [{ label: `Pistas separadas (${n}) · practicar`, icon: ICO_STEMS, onSelect: () => openSongStemsDialog(song, { onLoad: loadSongStemsIntoTimeline }) }] : []),
   ]);
 }
 

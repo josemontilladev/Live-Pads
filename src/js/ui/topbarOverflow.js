@@ -77,7 +77,8 @@ function openMore() {
     label: b.getAttribute('aria-label') || b.title || 'Herramienta',
     hint: (b.title || '').split(/ — |: /)[1] || '',
     icon: (b.querySelector('svg') || {}).outerHTML || '',
-    checked: b.getAttribute('aria-pressed') === 'true',
+    // Solo las herramientas que se encienden/apagan llevan ✓ (las demás son acciones).
+    checked: b.hasAttribute('aria-pressed') ? b.getAttribute('aria-pressed') === 'true' : undefined,
     onSelect: () => { closeCardMoreMenu(); b.click(); },
   })));
 }

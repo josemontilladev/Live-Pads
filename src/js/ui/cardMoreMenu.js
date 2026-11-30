@@ -9,6 +9,7 @@
 // del contenedor o resize. Posicionado debajo del botón ancla; si no cabe,
 // se voltea arriba.
 
+const escTxt = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let currentMenu = null;
 let currentAnchor = null;
 let anchorRect = null;   // dónde estaba el botón al abrir (para no cerrar por scrolls ajenos)
@@ -106,7 +107,10 @@ function buildMenu(items) {
     btn.setAttribute('role', it.checked != null ? 'menuitemcheckbox' : 'menuitem');
     if (it.checked != null) btn.setAttribute('aria-checked', it.checked ? 'true' : 'false');
     // hint: explicación corta bajo la opción; checked: ✓ a la derecha (opción activa).
-    btn.innerHTML = `<span class="cmm-ico">${it.icon || ''}</span><span class="cmm-label">${it.label}${it.hint ? `<small class="cmm-hint">${it.hint}</small>` : ''}</span>${it.checked ? '<span class="cmm-check" aria-hidden="true">✓</span>' : ''}`;
+    // El texto se escapa (nombres de cantantes, notas… los escribe el usuario); solo `html: true`
+    // lo deja como HTML (y quien lo pasa escapa sus datos).
+    const lbl = it.html ? it.label : escTxt(it.label), hnt = it.hint ? (it.html ? it.hint : escTxt(it.hint)) : '';
+    btn.innerHTML = `<span class="cmm-ico">${it.icon || ''}</span><span class="cmm-label">${lbl}${hnt ? `<small class="cmm-hint">${hnt}</small>` : ''}</span>${it.checked ? '<span class="cmm-check" aria-hidden="true">✓</span>' : ''}`;
     btn.onclick = (e) => {
       e.stopPropagation();
       close();

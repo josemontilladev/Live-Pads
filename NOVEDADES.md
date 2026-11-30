@@ -1,5 +1,11 @@
-• Reproductor flotante renovado: una sola fila, más ancha y baja, con esquinas redondeadas y el avance como una línea fina abajo.
-  – Nuevos «Pad» y «Clic» (discretos, se iluminan cuando suenan): para el pad o vuelve a lanzarlo en su tono, y enciende o para el clic, sin abrir LivePads.
-  – El botón grande ahora es solo la canción: con la canción en pausa y el pad sonando muestra «Play», y pausar o seguir la canción ya no toca el pad ni el clic.
-  – También aparece al minimizar si solo suena el pad o el clic.
-• Espectro: los acordes muy seguidos ya no quedan escondidos. Si un nombre no cabe con su espacio normal, se escribe en versión compacta en vez de quedar como una raya que solo se leía al sonar. Los poquísimos que aun así no caben se leen al acercar la onda (zoom) o al pasar el ratón.
+• Menús revisados uno por uno:
+  – Espectro: «Todo bien» (dar por buenas las secciones que puso LivePads) ya se ve en la cabecera; antes quedaba escondido dentro de «Más». El menú «Sección» es más corto: los nombres rápidos van en fichas, «Marcar solas las canciones nuevas» lleva su ✓ y la guía va al final.
+  – Letra: el tamaño de letra va en una sola fila (A− y A+) con el tamaño actual.
+  – Los nombres de cantantes y notas con símbolos (<, &) se ven bien en los menús.
+  – El mismo nombre para lo mismo en todos los menús: «Estudio de voces: melodía, 2.ª y 3.ª voz…», «Pistas separadas», «Mapa de la canción (arreglos guardados)», «Notas para la banda por sección», «Renombrar o cambiar la fecha» y «Eliminar servicio».
+  – Stems: el ▾ del proyecto vuelve a cerrar el menú; Esc cierra el menú de un marcador aunque hayas escrito en él; las opciones de grabación marcan con ✓ el micrófono elegido.
+  – Arreglo en vivo, Voz y el metrónomo: el panel se cierra bien al saltar, y la cuenta de entrada encendida desde «Voz» también marca el punto en «Opciones» del metrónomo.
+  – Un acorde detectado avisa arriba de su menú, en vez de mostrar una opción que no hacía nada.
+• Antes del servicio: textos claros («Todavía sin iniciar: toca cualquier pad…» en vez de «AudioContext unknown»; el Companion se enciende con su botón de arriba).
+• Ajustes: los subtítulos de «Audio» y «Archivos de audio» dicen lo que hay dentro.
+• Subir packs: en ventanas estrechas los campos bajan de línea en vez de cortarse.

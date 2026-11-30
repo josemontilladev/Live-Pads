@@ -193,7 +193,10 @@ export function initSeqWaveform() {
   confirmBtn.title = 'Las secciones con borde punteado las puso LivePads. Cuando las hayas revisado, pulsa aquí para darlas por buenas.';
   confirmBtn.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Todo bien';
   confirmBtn.onclick = confirmAll;
-  addBtn.parentNode.insertBefore(confirmBtn, addBtn);
+  // A la vista en la cabecera (delante de «Más»): antes iba junto a «Sección», que ahora vive
+  // dentro de «Más», y quedaba escondido justo cuando hacía falta.
+  const moreWrap = root.querySelector('.sw-more-wrap');
+  (moreWrap || addBtn).parentNode.insertBefore(confirmBtn, moreWrap || addBtn);
   window.addEventListener('keydown', onKey, true);
   // La selección es de corta vida: las flechas también cambian de canción en el
   // servicio, así que se suelta al hacer clic en otra parte o tras unos segundos.
@@ -931,17 +934,21 @@ function practiceSection(id) {
 function openAddMenu(anchor) {
   if (!song || !audio || !guardEdit()) return;
   const items = [{ label: getMarkers().length ? 'Volver a detectar secciones…' : 'Detectar secciones automáticamente', icon: ICO_AUTO, onSelect: () => autoDetect({}) }];
-  items.push(...QUICK_LABELS.map(label => ({ label, onSelect: () => addMarker(label) })));
+  // Los nombres rápidos en fichas (antes eran 12 filas): se añade la sección en el cabezal.
+  items.push({ chips: QUICK_LABELS.map((label) => ({ label, on: false, onSelect: () => addMarker(label) })), label: 'Añadir aquí' });
   items.push({ label: 'Otro nombre…', onSelect: () => showDialog('Nombre de la sección', 'Ej. Coda, Tag 2…', (v) => { v = (v || '').trim(); if (v) addMarker(v); }) });
-  items.push({ label: 'Ver la guía de la onda', onSelect: () => startWaveTour(root, { editable: canEditActiveLibrary() }) });
+  items.push({ sep: true });
   items.push({
-    label: autoOn() ? 'Marcar solas las canciones nuevas: Sí' : 'Marcar solas las canciones nuevas: No',
+    label: 'Marcar solas las canciones nuevas',
+    hint: 'Al abrir una canción sin secciones, LivePads las detecta',
+    checked: autoOn(),
     onSelect: () => {
       const on = !autoOn();
       try { localStorage.setItem(AUTO_KEY, on ? '1' : '0'); } catch (_) {}
       window.showToast?.(on ? 'Las canciones sin secciones se marcarán solas al abrirlas.' : 'Ya no se marcarán solas; usa «Detectar secciones automáticamente».', 'info');
     },
   });
+  items.push({ label: 'Ver la guía de la onda', onSelect: () => startWaveTour(root, { editable: canEditActiveLibrary() }) });
   openCardMoreMenu(anchor, items);
 }
 

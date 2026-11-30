@@ -60,19 +60,21 @@ export function registerMapJumpProvider(fn) { mapProvider = typeof fn === 'funct
 /** Salto que viene: el preparado a mano o, si no hay, el del mapa de la canción (o null). */
 export const getPendingJump = () => pending || (mapProvider ? (() => { try { const j = mapProvider(); return j && !j.end ? j : null; } catch (_) { return null; } })() : null);
 
+let hidePop = () => {};
+
 export function arrange(action) {
   if (action === 'cancel') { cancel(); return; }
   if (!audio || !song) { window.showToast?.('Carga una canción con su pista para cambiar el arreglo en vivo.', 'info'); return; }
   ensureGrid();
   const ms = markersFor(song, type);
-  if (!ms.length) { window.showToast?.('Esta pista no tiene secciones: márcalas o usa «Detectar automáticamente» en el espectro.', 'info'); return; }
+  if (!ms.length) { window.showToast?.('Esta pista no tiene secciones: márcalas o usa «Más → Sección → Detectar secciones automáticamente» en el espectro.', 'info'); return; }
   const j = planJump(action, ms, audio.currentTime || 0, downs, jumpMode());
   if (!j) { window.showToast?.('No hay adónde saltar desde aquí.', 'info'); return; }
   pending = { ...j, action };
   paint();
   clearInterval(fast);
   fast = setInterval(watch, 5);
-  document.getElementById('arr-pop')?.setAttribute('hidden', '');
+  hidePop();   // cierra el panel liberándolo (antes se ocultaba sin soltar su sitio)
 }
 
 /** Saltar a la sección n.º `index` (ordenadas por tiempo) según el modo de salto elegido. */
@@ -120,7 +122,7 @@ export function initArrange() {
     <div class="ui-seg arr-mode" role="group" aria-label="Cuándo entra el salto">${Object.entries(JUMP_MODES).map(([k, l]) => `<button type="button" class="ui-seg-btn" data-jm="${k}" title="El salto entra ${WHEN[k]}">${l}</button>`).join('')}</div>
     <div class="arr-grid">${ACTIONS.map((a) => `<button type="button" data-arr="${a.id}">${a.label}</button>`).join('')}</div>
     <button type="button" class="vg-test" data-arr="cancel">Cancelar el salto</button>
-    <button type="button" class="arr-map" data-arr-map="1">Mapa de la canción (arreglo guardado)…<small data-ref="mapname"></small></button>
+    <button type="button" class="arr-map" data-arr-map="1">Mapa de la canción (arreglos guardados)…<small data-ref="mapname"></small></button>
     <small class="arr-tip">Cada acción se puede asignar a un pedal o botón MIDI (Ajustes → MIDI → Aprender).</small>`;
   document.body.appendChild(p);
   p.addEventListener('click', (e) => {
@@ -130,6 +132,7 @@ export function initArrange() {
   });
   let release = null;
   const hide = () => { p.hidden = true; if (release) { release(); release = null; } };
+  hidePop = hide;
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!p.hidden) { hide(); return; }

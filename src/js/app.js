@@ -53,7 +53,7 @@ const PADS_TOUR_STEPS = [
   { target: '#gi-search',       title: 'Setlist y librería',    body: 'Busca por título, artista, letra, <b>tono:G</b> o <b>tag:navidad</b>. Cada card muestra tono · BPM · compás; al pulsarla, el metrónomo toma su tempo, compás y tono. Arma el servicio arrastrando.' },
   { target: '.ws-tab[data-workspace="stems"]', title: 'Editor de Stems', body: 'La pestaña Stems abre el editor con <b>separación por IA</b> (voz/batería/bajo/otros), recorte y fades por clip, y click inteligente alineado a la canción.' },
   { target: '#btn-live-mode',  title: 'Modo en vivo',          body: 'Deja solo lo esencial para el servicio: el setlist, la canción en curso y la siguiente, con la letra y los acordes. Se activa y se sale con <b>Ctrl+L</b>.' },
-  { target: '#btn-menu',        title: 'Menú y Ajustes',        body: 'Desde aquí: <b>Mapeo MIDI/Teclado (Learn)</b>, temas, atajos de teclado, companion y más. Casi todo se controla sin ratón — mapea cualquier control a tu controlador.' },
+  { target: '#btn-menu',        title: 'Ajustes',               body: 'Abre los <b>Ajustes</b>: audio, <b>MIDI / Teclado (Aprender)</b>, temas, archivos de audio, atajos de teclado y más. Casi todo se controla sin ratón: asigna cualquier control a tu controlador.' },
 ];
 function maybeStartPadsTour() { maybeStartTour(PADS_TOUR_KEY, PADS_TOUR_STEPS); }
 // Pantalla a la vista AHORA (la guía se pide con retraso: tras el login y la carga
@@ -1387,7 +1387,7 @@ function bindHamburgerMenu() {
 // espacio de trabajo, navegación del servicio, temas y canciones del servicio.
 const SIDEBAR_PANELS = [
   ['audio', 'Ajustes: Audio'], ['midi', 'Ajustes: MIDI / Teclado'], ['themes', 'Ajustes: Temas'],
-  ['library', 'Ajustes: Biblioteca de audios'], ['account', 'Cuenta y librerías'],
+  ['library', 'Ajustes: Archivos de audio'], ['account', 'Cuenta y librerías'],
   ['preflight', 'Pre-vuelo del servicio'],
   ['shortcuts', 'Atajos de teclado'], ['about', 'Acerca de LivePads'],
 ];

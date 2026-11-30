@@ -263,7 +263,8 @@ function openChordMenu(x, y, seg, t) {
   if (editable) {
     items.push({ label: seg.guess ? 'Escribir los acordes en la letra…' : 'Corregir en la letra…', onSelect: () => editLyrics(s) });
   }
-  if (seg.guess) items.push({ label: 'Este acorde es una suposición (detectado)', onSelect: () => {} });
+  // Aviso, no una opción: va como título arriba (antes era un botón que no hacía nada).
+  if (seg.guess) items.unshift({ sep: true, label: `«${nameOf(seg)}» es detectado (una suposición)` });
   openContextMenu(x, y, items);
 }
 function changeChord(s, seg) {

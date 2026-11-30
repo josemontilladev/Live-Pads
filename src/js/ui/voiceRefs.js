@@ -61,6 +61,7 @@ export function openVoicesMenu(anchor, song) {
     const extra = [v.by, fmtSec(Number(v.sec) || 0)].filter(Boolean).join(' · ');
     return {
       icon: on ? ICON_STOP : ICON_PLAY,
+      html: true,
       label: `<b>${esc(v.label)}</b>${extra ? ` <span style="opacity:.65">· ${esc(extra)}</span>` : ''}${v.note ? `<br><span style="opacity:.6;font-size:11.5px">${esc(v.note)}</span>` : ''}`,
       onSelect: () => play(song, v),
     };

@@ -385,15 +385,15 @@ function openSetlistItemMenu(anchor, id) {
     { label: 'Cargar', onSelect: () => {
         if (loadSavedSetlist(id)) { window.showToast?.('✓ Setlist cargado.', 'success'); hideServiceChooser(); renderServiceList({ keepScroll: false }); }
       } },
-    { label: 'Renombrar / fecha', onSelect: () => { chooserEditId = id; showServiceChooser(); } },
+    { label: 'Renombrar o cambiar la fecha', onSelect: () => { chooserEditId = id; showServiceChooser(); } },
     { label: 'Duplicar', onSelect: () => {
         const c = duplicateSetlist(id);
-        if (c) { window.showToast?.(`✓ Duplicado como "${c.name}".`, 'success'); showServiceChooser(); }
+        if (c) { window.showToast?.(`✓ Duplicado como «${c.name}».`, 'success'); showServiceChooser(); }
       } },
-    { label: 'Eliminar', danger: true, onSelect: () => {
+    { label: 'Eliminar servicio', danger: true, onSelect: () => {
         confirmDialog({
-          title: 'Eliminar setlist',
-          message: `¿Eliminar "${s.name}"? Esto no borra las canciones de tu librería.`,
+          title: 'Eliminar servicio',
+          message: `¿Eliminar «${s.name}»? Las canciones siguen en tu librería.`,
           confirmLabel: 'Eliminar', danger: true,
           onConfirm: () => {
             const cloudId = deleteSavedSetlist(id);

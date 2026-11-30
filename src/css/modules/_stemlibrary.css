@@ -213,6 +213,10 @@
 .spu-target label { display: flex; align-items: center; gap: 6px; }
 .spu-pack { display: grid; grid-template-columns: 2fr 1.6fr 2.4fr 1fr 1fr; gap: 10px; }
 .spu-pack[hidden] { display: none; }
+/* Ventanas estrechas: los campos del pack bajan de línea en vez de cortarse (antes, a 800 px, «Género» y la marca quedaban fuera). */
+@media (max-width: 1200px) { .spu-pack:not(.spu-pack--artist), .spu-pack--edit { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
+/* El selector del pack solo cuando se elige «Agregar…» (desactivado era una cajita vacía). */
+.spu-target select:disabled { display: none; }
 .spu-pack label { display: flex; flex-direction: column; gap: 4px; color: var(--text-muted); font-size: 12px; }
 .spu-pack input, .spu-pack select, .spu-target select, .spu-modal td input {
   min-width: 0; padding: 6px 8px; border-radius: 6px; font: inherit; color: var(--text);

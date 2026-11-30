@@ -102,7 +102,11 @@ function runChecks(ctx) {
   const ctxState = engine && engine.ctx ? engine.ctx.state : 'unknown';
   out.push({
     label: 'Salida de audio',
-    detail: ctxState === 'running' ? 'AudioContext activo' : `AudioContext en estado "${ctxState}" — toca cualquier pad para activarlo`,
+    // En palabras de músico (antes: «AudioContext en estado "unknown"»).
+    detail: ctxState === 'running' ? 'Lista: el audio está activo'
+      : ctxState === 'closed' ? 'Cerrada: reinicia LivePads para volver a tener sonido'
+      : ctxState === 'suspended' ? 'En pausa: toca cualquier pad para activarla'
+      : 'Todavía sin iniciar: toca cualquier pad para activarla',
     ok: ctxState === 'running'
   });
 
@@ -207,7 +211,7 @@ function runChecks(ctx) {
       if (!row) return;
       const detail = status.running
         ? `Activo en ${status.url} — ${status.clients} conectado(s)`
-        : 'Apagado — actívalo desde el menú si tu banda quiere las letras en el móvil';
+        : 'Apagado: actívalo con el botón «Companion» de arriba si la banda quiere las letras en el móvil';
       const detailEl = row.querySelector('.pf-detail');
       if (detailEl) detailEl.textContent = detail;
       // Activo: ✓ verde; apagado: se queda con el indicador neutro.

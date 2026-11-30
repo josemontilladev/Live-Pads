@@ -181,7 +181,8 @@ export function toggleVoicePanel(anchor) {
     if (!k) return;
     try { localStorage.setItem(k, e.target.checked ? '1' : '0'); } catch (_) {}
     const s = SWITCHES.find((x) => x.key === k), m = s && document.getElementById(s.mirror);
-    if (m) m.checked = e.target.checked;
+    // Se avisa a la casilla gemela (Opciones del metrónomo) para que pinte su puntito.
+    if (m && m.checked !== e.target.checked) { m.checked = e.target.checked; m.dispatchEvent(new Event('change', { bubbles: true })); }
     if (k === 'livepads-countin-voice' && e.target.checked) preloadCount();
     paintVoiceBtn();
   });

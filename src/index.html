@@ -247,7 +247,7 @@
                 <input type="checkbox" class="mo-switch" id="countin-voice-toggle">
               </label>
               <label class="mo-row">
-                <span class="mo-txt"><b>Guía hablada automática</b><small>Dice cada sección del espectro un compás antes («Verso», «Coro»…). Si la secuencia ya trae guía, se calla.</small></span>
+                <span class="mo-txt"><b>Guía hablada</b><small>Dice cada sección del espectro un compás antes («Verso», «Coro»…). Si la secuencia ya trae guía, se calla.</small></span>
                 <input type="checkbox" class="mo-switch" id="voice-guide-toggle">
               </label>
               <div class="mo-sep" role="separator"></div>
@@ -581,7 +581,7 @@
               </button>
               <button type="button" class="sw-btn" id="sw-voices" title="Estudio de voces: la melodía, la 2.ª y la 3.ª voz de esta canción, para ver y escuchar (sale del original)">
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3-6 5-6 8-2s5 4 10-4"/><path d="M3 11c3-5 6-5 9-1s5 3 9-3" opacity=".55"/></svg>
-                Voces 2.ª y 3.ª
+                Estudio de voces
               </button>
               <button type="button" class="sw-btn sw-btn--accent" id="sw-add" title="Marcar una sección en la posición actual (Intro, Verso, Coro…)">
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -741,10 +741,10 @@
         <div class="sidebar-layout">
         <nav class="sidebar-nav" aria-label="Categorías de ajustes">
           <div class="sidebar-nav-title">Ajustes</div>
-          <button class="stab active" data-tab="audio"><svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg><span class="stab-text">Audio<small>Pads: volumen y filtro</small></span></button>
+          <button class="stab active" data-tab="audio"><svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg><span class="stab-text">Audio<small>Salida, sonido y respaldo</small></span></button>
           <button class="stab" data-tab="midi"><svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="6" width="18" height="12" rx="2"/><line x1="9" y1="6" x2="9" y2="14"/><line x1="15" y1="6" x2="15" y2="14"/></svg><span class="stab-text">MIDI / Teclado<small>Usa tu teclado o MIDI</small></span></button>
           <button class="stab" data-tab="themes"><svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 2.69l5.66 4.2c.49.37.84.9.98 1.5l1.6 7.22c.16.72-.08 1.48-.62 1.95l-4.7 4.07a2.12 2.12 0 0 1-2.92 0l-4.7-4.07c-.54-.47-.78-1.23-.62-1.95l1.6-7.22c.14-.6.49-1.13.98-1.5L12 2.69z"/></svg><span class="stab-text">Temas<small>Colores de la app</small></span></button>
-          <button class="stab" data-tab="library"><svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span class="stab-text">Archivos de audio<small>Carpeta de tus audios</small></span></button>
+          <button class="stab" data-tab="library"><svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span class="stab-text">Archivos de audio<small>Carpeta, análisis y copias</small></span></button>
           <button class="stab" data-tab="account"><svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="stab-text">Cuenta<small>Sesión, librerías y equipo</small></span></button>
           <div class="sidebar-nav-title">En vivo</div>
           <button class="stab" data-tab="preflight"><svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="stab-text">Pre-vuelo<small>Revisión antes del culto</small></span></button>
