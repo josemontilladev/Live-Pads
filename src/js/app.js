@@ -459,6 +459,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   q('#btn-redundancy')?.addEventListener('click', () => import('./live/redundancy.js').then((m) => m.openRedundancyPanel()));
   q('#btn-lib-analyze')?.addEventListener('click', () => import('./ui/libraryAnalyze.js').then((m) => m.openLibraryAnalyze()));   // analizar toda la librería en cola
   q('#btn-song-review')?.addEventListener('click', () => import('./ui/songReview.js').then((m) => m.openSongReview()));   // canciones por revisar
+  q('#btn-gi-review')?.addEventListener('click', () => import('./ui/songReview.js').then((m) => m.openSongReview()));
+  // Punto en el botón cuando hay algo DUDOSO (líneas por revisar, letra cambiada, cifra en otro tono):
+  // lo que simplemente falta (sin sincronizar, sin secciones) no enciende el aviso.
+  const reviewDot = () => import('./data/songReview.js').then((m) => {
+    const dot = document.getElementById('gi-review-dot'); if (!dot) return;
+    const n = m.reviewLibrary(getSongs()).filter((r) => r.issues.some((i) => ['check', 'oldsync', 'cifrakey'].includes(i.id))).length;
+    dot.hidden = !n; dot.title = n ? `${n} con algo dudoso` : '';
+  }).catch(() => {});
+  let reviewT = 0; const reviewSoon = () => { clearTimeout(reviewT); reviewT = setTimeout(reviewDot, 1500); };
+  window.addEventListener('livepads:songs-changed', reviewSoon);
+  window.addEventListener('livepads:lyricsync-saved', reviewSoon);
+  setTimeout(reviewDot, 4000);
   import('./live/redundancy.js').then((m) => {
     const paintCard = () => { const el = q('#red-card-state'); if (el) el.textContent = m.redundancyInfo().text; };
     m.onRedundancyChange(paintCard); paintCard();

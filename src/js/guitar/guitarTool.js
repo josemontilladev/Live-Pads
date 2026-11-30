@@ -24,6 +24,7 @@ import {
 } from './guitarCore.js';
 
 const POS_KEY = 'livepads.guitarTool.pos', TAB_KEY = 'livepads.guitarTool.tab';
+const GUITAR_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.9 12.1l4.5-4.5"/><path d="M20.1 2.3a1 1 0 0 0-1.4 0l-1.1 1.1A2 2 0 0 0 17 4.8v1.4a2 2 0 0 1-.6 1.4 2 2 0 0 1 1.4-.6h1.4a2 2 0 0 0 1.4-.6l1.1-1.1a1 1 0 0 0 0-1.4z"/><path d="M6 16l2 2"/><path d="M8.2 9.9C8.7 8.8 9.8 8 11 8c2.8 0 5 2.2 5 5 0 1.2-.8 2.3-1.9 2.8l-.9.4A2 2 0 0 0 12 18a4 4 0 0 1-4 4c-3.3 0-6-2.7-6-6a4 4 0 0 1 4-4 2 2 0 0 0 1.8-1.2z"/><circle cx="11.5" cy="12.5" r=".6" fill="currentColor"/></svg>';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ld = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
 const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -180,10 +181,15 @@ function render(full) {
   const head = panel.querySelector('[data-ref="info"]');
   if (!S || !S.bars || !S.bars.length) {
     head.innerHTML = S && S.song ? `<b>${esc(S.song.title)}</b>` : '';
-    body.innerHTML = `<p class="gb-msg">${esc((S && S.status) || '')}</p>`;
+    const empty = !(S && S.song);
+    panel.classList.toggle('is-empty', empty);
+    body.innerHTML = empty
+      ? `<div class="gb-empty"><span class="gb-empty-ic">${GUITAR_ICON}</span><b>Carga una canción para empezar</b><p>${esc((S && S.status) || '')}</p></div>`
+      : `<p class="gb-msg">${esc((S && S.status) || '')}</p>`;
     panel.querySelector('[data-ref="sec"]').hidden = true;
     return;
   }
+  panel.classList.remove('is-empty');
   const t = S.audio.currentTime || 0;
   const bi = Math.max(0, barIndexAt(S.bars, t));
   const key = getEffectiveKey(S.song) || S.song.key || '';
@@ -410,8 +416,8 @@ function build() {
   ov.id = 'guitar-overlay'; ov.hidden = true;
   ov.innerHTML = `<div class="gb-panel" role="dialog" aria-label="Guitarra y bajo">
     <div class="gb-top" data-ref="drag">
-      <span class="gb-dots" aria-hidden="true">⠿</span>
-      <h3>Guitarra y bajo</h3>
+      <span class="gb-ic" aria-hidden="true">${GUITAR_ICON}</span>
+      <span class="gb-titles"><h3>Guitarra y bajo</h3><small>Acordes, rasgueo y bajo de la canción que suena</small></span>
       <div class="gb-info" data-ref="info"></div>
       <div class="ui-seg gb-views" role="group" aria-label="Instrumento"><button type="button" class="ui-seg-btn" data-view="guitar">Guitarra</button><button type="button" class="ui-seg-btn" data-view="bass">Bajo</button></div>
       <button type="button" class="gb-x" data-act="close" aria-label="Cerrar" title="Cerrar (Esc)">✕</button>
@@ -420,8 +426,8 @@ function build() {
     <div class="gb-tools">
       <label class="gb-field"><span>Cejilla</span><select data-ref="capo"><option value="auto">Auto</option>${Array.from({ length: 8 }, (_, i) => `<option value="${i}">${i ? 'Traste ' + i : 'Sin cejilla'}</option>`).join('')}</select></label>
       <div class="gb-pat"><label class="gb-field"><span>Rasgueo</span><select data-ref="pattern"><option value="auto">Según el compás</option>${Object.entries(PATTERNS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('')}<option value="custom" disabled>Personalizado (clic en las flechas)</option></select></label>
-      <label class="gb-check" title="El rasgueo que cambies se guarda solo para este tipo de sección (todos los coros, todos los versos…)"><input type="checkbox" data-ref="secOnly"> Solo en <b data-ref="secName"></b></label></div>
-      <label class="gb-check" title="Una tablatura de 6 cuerdas bajo el rasgueo, para escribir riffs y punteos"><input type="checkbox" data-ref="showTab"> Tablatura</label>
+      <label class="gb-check" title="El rasgueo que cambies se guarda solo para este tipo de sección (todos los coros, todos los versos…)"><input type="checkbox" class="gb-switch" data-ref="secOnly"> Solo en <b data-ref="secName"></b></label></div>
+      <label class="gb-check" title="Una tablatura de 6 cuerdas bajo el rasgueo, para escribir riffs y punteos"><input type="checkbox" class="gb-switch" data-ref="showTab"> Tablatura</label>
     </div>
     <div class="gb-body" data-ref="body"></div>
   </div>`;

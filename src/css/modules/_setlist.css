@@ -1841,3 +1841,7 @@ select.gi-edit-input { cursor: pointer; text-align: left; }
     box-shadow: 0 -8px 12px -8px rgba(0, 0, 0, .6);
   }
 }
+/* Botón «Canciones por revisar» de la barra de la lista: mismo tamaño y estilo que filtrar. */
+.gi-review-btn { position: relative; width: 32px; height: 32px; border-radius: var(--r-lg); background: var(--bg-hover); border: 1px solid var(--border); color: var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.gi-review-btn:hover { color: var(--text); border-color: var(--blue); }
+.gi-review-dot { background: var(--warning, #f59e0b); box-shadow: 0 0 6px var(--warning, #f59e0b); }
