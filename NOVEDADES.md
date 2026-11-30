@@ -1,5 +1,6 @@
-• Más seguridad en tu cuenta, tu equipo y el Companion:
-  – El Companion por WiFi resiste los intentos de adivinar el PIN: tras varios fallos se bloquea unos minutos. Si te pasa a ti, genera un PIN nuevo y vuelve a funcionar.
-  – Las páginas web abiertas en otros equipos de la red ya no pueden conectarse a tu Companion.
-  – Los paquetes de servicio solo importan audio e imágenes.
-  – La prueba gratis de Pro queda asociada a tu equipo.
+• Crear una canción es mucho más rápido:
+  – Escribe el título y elige la canción de Cifra Club: se rellenan título y artista y se abre su cifra para copiarla. También puedes buscarla en lacuerda.net con un clic.
+  – Pega la cifra en «Letra»: los acordes quedan sobre su sílaba y el tono se rellena solo.
+  – Pega un enlace de YouTube: se rellenan título y artista y, al guardar, el audio se descarga en segundo plano como «Pista original».
+  – Con la pista original, la canción se prepara sola: BPM y tono, pulsos, acordes, letra sincronizada y secciones. Te avisa al terminar.
+• Letra sincronizada con IA más exacta y un 23 % más rápida. Cada línea aparece un instante antes de cantarse, a tiempo en la proyección y en los móviles.
