@@ -594,4 +594,4 @@ async function alignLyrics(pcm, dir, lines, { size = 'small', lang = null, onPro
   return { lang: tr.lang, events, transcript: tr };
 }
 
-module.exports = { phon, editDist, similarity, matchSegments, coarseAlign, makeTokenizer, envelope, onsetsIn, alignLyrics, scorePhrases, decodePhrases, guessLang, PH };
+module.exports = { phon, editDist, similarity, matchSegments, coarseAlign, makeTokenizer, envelope, onsetsIn, phraseStarts, alignLyrics, scorePhrases, decodePhrases, guessLang, PH };
