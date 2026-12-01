@@ -728,3 +728,29 @@
   box-sizing: border-box; max-width: 100%; padding: 0 16px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+
+/* ── Tema «Consola» (azul): más contraste (2026-11-30) ─────────────────────
+   Los menús desplegables tenían el mismo azul que el fondo y no se leían; los
+   textos secundarios de Aprender quedaban muy apagados sobre el azul. */
+:root[data-theme="console"] :is(.card-more-menu, .gi-filter-menu, .gt-menu, .orig-src-menu, .stems-context-menu, .stems-proj-menu, .stems-generators-pop, .stems-metro-pop, .stems-snap-pop, .sw-more-pop, .sw-pill-menu, .vg-pop, .arr-pop, .cd-pop, .sh-pop, .added-popup, [role="menu"]) {
+  background: #0B1730 !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55) !important;
+  backdrop-filter: none !important;
+}
+:root[data-theme="console"] :is(.card-more-menu, .gi-filter-menu, .stems-context-menu, .sw-pill-menu, [role="menu"]) :is(button, .menu-item, .card-more-item):hover { background: rgba(255, 255, 255, 0.12) !important; }
+:root[data-theme="console"] :is(.cmm-hint, .cmm-sep--label, .cmm-chips-title) { color: rgba(255, 255, 255, 0.78) !important; }
+:root[data-theme="console"] .cmm-chip { border-color: rgba(255, 255, 255, 0.3) !important; }
+:root[data-theme="console"] option { background: #0B1730; color: #fff; }
+
+:root[data-theme="console"] #workspace-learn {
+  --ln-dim: rgba(255, 255, 255, 0.84);
+  --ln-line: rgba(255, 255, 255, 0.2);
+}
+:root[data-theme="console"] #workspace-learn .ln-exlist { background: rgba(6, 18, 45, 0.38); border-radius: 14px; padding: 2px 14px; border-top: 0; }
+:root[data-theme="console"] #workspace-learn .ln-ex { border-bottom-color: rgba(255, 255, 255, 0.14); }
+:root[data-theme="console"] #workspace-learn .ln-ex:last-child { border-bottom: 0; }
+:root[data-theme="console"] #workspace-learn .ln-ex-ic { background: color-mix(in srgb, var(--g) 26%, rgba(6, 18, 45, 0.6)); }
+:root[data-theme="console"] #workspace-learn .ln-ex-steps i { background: rgba(255, 255, 255, 0.3); }
+:root[data-theme="console"] #workspace-learn .ln-ex-lvl { color: #fff; }
+:root[data-theme="console"] #workspace-learn :is(.ln-section > p.ln-sub, .ln-ex-txt small, .ln-stat small, .ln-hero p) { color: rgba(255, 255, 255, 0.84); }
