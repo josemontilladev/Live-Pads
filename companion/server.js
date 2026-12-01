@@ -223,6 +223,7 @@ async function start() {
     // Send the cached state immediately so late joiners see the active song.
     try { ws.send(JSON.stringify(lastState)); } catch (e) {}
     if (lastStage) { try { ws.send(JSON.stringify(lastStage)); } catch (e) {} }
+    if (lastLine && lastLine.text != null) { try { ws.send(JSON.stringify(lastLine)); } catch (e) {} }
     ws.on('message', (raw) => handleMessage(ws, raw));
   });
   if (cloudCode) setCloud(cloudCode);
@@ -260,6 +261,14 @@ function broadcast(payload) {
 
 let lastPlaying = false;
 let lastStage = null;   // monitor de escenario (?escenario): sección, acordes, tiempo, siguiente
+
+// Línea de la letra que se está cantando (de la letra sincronizada): { songId, text, n, i, total }.
+// Poco frecuente (una vez por línea), así que va siempre, por WiFi y por internet.
+let lastLine = null;
+function publishLine(line) {
+  lastLine = line && line.text != null ? Object.assign({ type: 'line' }, line) : { type: 'line', text: null };
+  broadcast(lastLine);
+}
 
 function publishStage(stage) {
   lastStage = Object.assign({ type: 'stage' }, stage || {});
@@ -351,4 +360,4 @@ function getStatus() {
   };
 }
 
-module.exports = { start, stop, publishSong, publishPlaying, publishStage, getStatus, setPreferredIp, setCommandHandler, broadcastCue, newPin, setCloud, setTheme, setCodeCollisionHandler };
+module.exports = { start, stop, publishSong, publishPlaying, publishStage, publishLine, getStatus, setPreferredIp, setCommandHandler, broadcastCue, newPin, setCloud, setTheme, setCodeCollisionHandler };

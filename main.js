@@ -2302,6 +2302,7 @@ ipcMain.handle('companion-cue', (_e, cue) => { companionServer.broadcastCue(cue)
 ipcMain.handle('companion-new-pin', () => companionServer.newPin());
 ipcMain.handle('companion-set-theme', (_e, t) => { companionServer.setTheme(t); return true; });
 ipcMain.handle('companion-publish-stage', (_e, s) => { companionServer.publishStage(s); return true; });
+ipcMain.handle('companion-publish-line', (_e, l) => { companionServer.publishLine(l); return true; });
 
 // Código del Companion por internet: fijo por equipo (el QR no cambia de un domingo a otro).
 // 6 cifras: el músico puede teclearlo en companion.livepads.online si no escanea el QR.

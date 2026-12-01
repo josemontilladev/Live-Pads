@@ -1,2 +1,3 @@
-• «Canciones por revisar» ahora está a mano: botón nuevo en la barra de tu lista de canciones (junto a buscar y filtrar). Se enciende un punto cuando alguna canción tiene algo dudoso.
-• Guitarra y bajo con un aspecto renovado: icono más claro, cabecera nueva, controles en una sola barra con interruptores y una pantalla de inicio más clara cuando no hay canción cargada.
+• Companion: la letra de los móviles sigue a la canción. La línea que se canta se resalta y se centra sola (con la letra sincronizada); si el músico desplaza a mano, se respeta unos segundos.
+• Companion: los móviles reciben la canción aunque la lances desde Stems, el Servicio, el reproductor flotante o al pasar sola a la siguiente (antes solo al elegirla en Pads).
+• El selector de repertorio ocupa una sola línea y el botón «Cambiar» del PIN del Companion ya no se sale de su sitio.

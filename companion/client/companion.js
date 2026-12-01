@@ -213,12 +213,37 @@
     return 6 + (speed - 1) * (55 - 6) / 9;
   }
 
+  // ── La letra sigue a la canción (letra sincronizada en LivePads) ──
+  // LivePads manda qué línea se canta (texto + cuántas iguales hay antes); aquí se
+  // resalta y se lleva al centro. Si el músico desplaza a mano, se respeta 8 s.
+  let lastLineMsg = null, lineFollowAt = 0, userScrollAt = 0;
+  const normLine = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
+  const lineText = (el) => { const c = el.cloneNode(true); c.querySelectorAll('.inline-chord').forEach((x) => x.remove()); return c.textContent; };
+  ['touchstart', 'wheel', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { userScrollAt = Date.now(); }, { passive: true }));
+  function followLine() {
+    const msg = lastLineMsg;
+    const lines = Array.from(elLyrics.querySelectorAll('.lyric-line'));
+    lines.forEach((el) => el.classList.remove('is-now'));
+    if (!msg || msg.text == null || (msg.songId && currentSongId && String(msg.songId) !== String(currentSongId))) return;
+    lineFollowAt = Date.now();
+    const want = normLine(msg.text);
+    let n = msg.n || 0, target = null;
+    for (const el of lines) { if (normLine(lineText(el)) === want) { if (n === 0) { target = el; break; } n--; } }
+    // Sin coincidencia exacta (letra partida de otro modo): la línea en la misma proporción.
+    if (!target && lines.length && msg.total) target = lines[Math.min(lines.length - 1, Math.round((msg.i / Math.max(1, msg.total - 1)) * (lines.length - 1)))];
+    if (!target) return;
+    target.classList.add('is-now');
+    if (Date.now() - userScrollAt > 8000) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
   function startAutoScroll() {
     stopAutoScroll();
     lastScrollTs = performance.now();
     scrollAccum = 0;
     const tick = (now) => {
       if (!prefs.autoScroll) return;
+      // Con letra sincronizada, manda ella (no se desplaza a velocidad fija).
+      if (Date.now() - lineFollowAt < 10000) { lastScrollTs = now; scrollRAF = requestAnimationFrame(tick); return; }
       const dt = (now - lastScrollTs) / 1000;
       lastScrollTs = now;
       scrollAccum += speedToPxPerSec(prefs.scrollSpeed) * dt;
@@ -367,6 +392,7 @@
     if (msg.theme) applyTheme(msg.theme);
 
     if (msg.type === 'cue') { showCue(msg.text, msg.from); return; }
+    if (msg.type === 'line') { lastLineMsg = msg; followLine(); return; }
     if (msg.type === 'stage') { renderStage(msg); return; }
     if (msg.type === 'auth') {
       if (msg.ok) { setLeader(true); }
@@ -403,6 +429,7 @@
     elBpm.textContent = s.bpm ? `BPM ${s.bpm}` : '';
     elLyrics.innerHTML = formatLyrics(s.lyrics || '');
     decorateNotes(Array.isArray(s.notes) ? s.notes : []);
+    if (lastLineMsg && (!lastLineMsg.songId || String(lastLineMsg.songId) === String(s.id))) setTimeout(followLine, 0); else lastLineMsg = null;
     buildToc();
 
     emptyView.hidden = true;

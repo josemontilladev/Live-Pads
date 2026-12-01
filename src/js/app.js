@@ -455,6 +455,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initPowerWatch();    // batería y cargador del portátil (live/powerWatch.js)
   initSongMap();       // arreglo guardado: la pista sigue el mapa de la canción
   initStagePublish();  // monitor de escenario (Companion con ?escenario)
+  import('./live/companionLine.js').then((m) => m.initCompanionLine()).catch(() => {});   // la letra de los móviles sigue a la canción
   // Respaldo entre 2 PCs (live/redundancy.js): tarjeta en Ajustes → Audio y chip en la cabecera.
   q('#btn-redundancy')?.addEventListener('click', () => import('./live/redundancy.js').then((m) => m.openRedundancyPanel()));
   q('#btn-lib-analyze')?.addEventListener('click', () => import('./ui/libraryAnalyze.js').then((m) => m.openLibraryAnalyze()));   // analizar toda la librería en cola
@@ -2985,6 +2986,12 @@ function publishCompanionSong(song) {
 // Notas para la banda cambiadas (aquí o por la nube): los móviles las ven al momento.
 window.addEventListener('livepads:band-notes', () => publishCompanionSong(lastCompanionSong));
 window.addEventListener('livepads:songs-changed', () => { if (lastCompanionSong) publishCompanionSong(lastCompanionSong); });
+// Cualquier pista que se cargue (Stems, Servicio, mini reproductor, la siguiente canción
+// automática…) avisa a los móviles, no solo elegirla en la lista de Pads.
+window.addEventListener('livepads:track-loaded', (e) => {
+  const s = e && e.detail && e.detail.song;
+  if (s && s !== lastCompanionSong) publishCompanionSong(s);
+});
 
 // El Companion por internet es de Pro: el proceso principal solo conecta la nube si el plan lo incluye.
 let lastCompanionCloudPlan = null;

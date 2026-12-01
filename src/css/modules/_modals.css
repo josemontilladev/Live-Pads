@@ -2001,3 +2001,7 @@
   background: transparent; border: 1px solid currentColor; color: inherit;
 }
 .toast-action:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+/* PIN del líder: «Cambiar» y «Cambiar el código» son botones de texto (cápsula), no de icono. */
+.cp-pin { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#companion-overlay #cp-newpin.cp-copy, #cp-newpin.cp-copy,
+#companion-overlay .cp-newcode.cp-copy, .cp-newcode.cp-copy { width: auto; height: 30px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--text); white-space: nowrap; }

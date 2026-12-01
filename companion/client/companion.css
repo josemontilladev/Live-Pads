@@ -518,3 +518,8 @@ body.lyrics-only .bn-note { display: flex; }
 .sv-after.is-cue { padding: 10px 14px; border-radius: 12px; border: 2px solid var(--accent, #f5a524); color: var(--fg, #fff); background: rgba(245, 165, 36, .12); }
 .sv-after.is-cue span { color: var(--fg-soft); margin-left: 6px; }
 .sv-after.is-cue ul { margin: 6px 0 0; padding-left: 1.2em; font-size: .8em; }
+
+/* La línea que se canta ahora (letra sincronizada en LivePads) */
+.lyric-line { transition: color .25s ease, opacity .25s ease; border-radius: 8px; }
+.lyric-line.is-now { color: var(--accent, #fbae00); font-weight: 700; }
+.lyric-line.is-now::before { content: ''; position: absolute; left: -10px; top: .35em; bottom: .35em; width: 3px; border-radius: 3px; background: var(--accent, #fbae00); }
