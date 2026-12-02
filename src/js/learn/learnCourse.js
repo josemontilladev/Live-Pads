@@ -20,6 +20,8 @@ const ld = (k, d) => { try { const v = localStorage.getItem(k); return v == null
 const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
 const PLAYER_PAGE = 'https://gi-setlist.vercel.app/app/player.html';
 const DONE_KEY = 'livepads.learn.done', IDONE_KEY = 'livepads.learn.icourse.done';
+const METRO_IC = ic('<path d="M9 3h6l4 18H5z"/><path d="M12 17 16 7"/>'), STOP_IC = ic('<rect x="6" y="6" width="12" height="12" rx="2"/>'), LINK_IC = ic('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>');
+const metroLabel = (bpm, on) => (on ? `${STOP_IC} Parar metrónomo (${bpm} BPM)` : `${METRO_IC} Practicar con metrónomo a ${bpm} BPM`);
 const open = (url) => { try { window.electronAPI?.openExternal ? window.electronAPI.openExternal(url) : window.open(url, '_blank'); } catch (_) {} };
 
 // ── Progreso de lecciones ─────────────────────────────────────────────────
@@ -40,8 +42,8 @@ export function renderMd(src) {
   for (const raw of String(src || '').split('\n')) {
     const line = raw.trimEnd();
     let m;
-    if ((m = line.match(/^\[bpm:(\d+)\]$/))) { flush(); out.push(`<button type="button" class="ln-btn" data-bpm="${m[1]}">🥁 Practicar con metrónomo a ${m[1]} BPM</button>`); continue; }
-    if ((m = line.match(/^\[enlace:([^|\]]+)\|([^\]]+)\]$/))) { flush(); out.push(`<button type="button" class="ln-link" data-url="${esc(m[1])}"><b>🔗 ${esc(m[2])}</b></button>`); continue; }
+    if ((m = line.match(/^\[bpm:(\d+)\]$/))) { flush(); out.push(`<button type="button" class="ln-btn" data-bpm="${m[1]}">${metroLabel(m[1], false)}</button>`); continue; }
+    if ((m = line.match(/^\[enlace:([^|\]]+)\|([^\]]+)\]$/))) { flush(); out.push(`<button type="button" class="ln-link" data-url="${esc(m[1])}">${LINK_IC}<b>${esc(m[2])}</b></button>`); continue; }
     if ((m = line.match(/^(#{2,3})\s+(.*)/))) { flush(); out.push(`<h3>${inline(m[2])}</h3>`); continue; }
     if ((m = line.match(/^>\s?(.*)/))) { flush(); out.push(`<blockquote>${inline(m[1])}</blockquote>`); continue; }
     if ((m = line.match(/^[-•]\s+(.*)/))) { if (!list || list.t !== 'ul') { flush(); list = { t: 'ul', items: [] }; } list.items.push(inline(m[1])); continue; }
@@ -56,13 +58,13 @@ export function renderMd(src) {
 // ── Metrónomo sencillo para las lecciones con [bpm:NN] ─────────────────────
 let metro = null;
 function toggleMetro(bpm, btn) {
-  if (metro) { clearInterval(metro.timer); const same = metro.bpm === bpm; metro.btn && (metro.btn.textContent = `🥁 Practicar con metrónomo a ${metro.bpm} BPM`); metro = null; if (same) return; }
+  if (metro) { clearInterval(metro.timer); const same = metro.bpm === bpm; metro.btn && (metro.btn.innerHTML = metroLabel(metro.bpm, false)); metro = null; if (same) return; }
   preload('drum').then(() => {
     let n = 0;
     const beat = () => playEvents([{ inst: 'drum', drum: n++ % 4 === 0 ? 'clickAccent' : 'click', t: 0, vel: 0.9 }], { delay: 0.01 });
     beat();
     metro = { bpm, btn, timer: setInterval(beat, 60000 / bpm) };
-    if (btn) btn.textContent = `⏹ Parar metrónomo (${bpm} BPM)`;
+    if (btn) btn.innerHTML = metroLabel(bpm, true);
   });
 }
 export function stopLessonMetro() { if (metro) { clearInterval(metro.timer); metro = null; } }
@@ -128,7 +130,7 @@ export function openCourse(host, courseId, { lesson = null, go } = {}) {
       quizState[qi] = { order, answer: qq.answer };
       return `<div class="ln-quiz" data-q="${qi}"><b>${qi + 1}. ${esc(qq.q)}</b><div class="ln-choices">${order.map((oi) => `<button type="button" class="ln-choice" data-qi="${qi}" data-oi="${oi}">${esc(qq.options[oi])}</button>`).join('')}</div><p class="ln-hint" data-why hidden>${esc(qq.why || '')}</p></div>`;
     }).join('');
-    const best = yt ? ld('livepads.learn.quiz.' + yt, null) : null;
+    const best = ld('livepads.learn.quiz.' + (yt || key), null);
     host.innerHTML = `<div class="ln-player">
       ${topbarHtml({ color: hueOf(c.id), icon: c.kind === 'video' ? VIDEO_ICON : TEXT_ICON, badge: c.kind === 'video' ? 'Curso en vídeo' : 'Práctica', title: esc(c.title), back: { label: 'Cursos', attrs: 'data-act="back"' }, right: `<span class="ln-topbar-prog"><span><i style="width:${Math.round((courseProgress(c) / c.lessons.length) * 100)}%"></i></span>${courseProgress(c)} de ${c.lessons.length} lecciones</span>` })}
       <div class="ln-lesson"><nav class="ln-toc">${toc()}</nav>
@@ -170,7 +172,7 @@ export function openCourse(host, courseId, { lesson = null, go } = {}) {
       if (Object.values(quizState).every((x) => x.picked != null)) {
         const l = c.lessons[li], yt = l.video ? youtubeId(l.video) : null;
         const score = Object.values(quizState).filter((x) => x.picked === x.answer).length;
-        if (yt) sv('livepads.learn.quiz.' + yt, Math.max(score, ld('livepads.learn.quiz.' + yt, 0) || 0));
+        const qk = 'livepads.learn.quiz.' + (yt || lessonKey(c, li)); sv(qk, Math.max(score, ld(qk, 0) || 0));
         if (score === Object.keys(quizState).length) { markDone(lessonKey(c, li)); window.showToast?.('¡Repaso perfecto! Lección completada.', 'success'); const b = host.querySelector(`.ln-toc [data-lesson="${li}"]`); if (b) { b.classList.add('is-done'); b.querySelector('i').textContent = '✓'; } }
       }
       return;

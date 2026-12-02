@@ -42,7 +42,10 @@
 //   }
 // Lecciones sin extras propios: usar EMPTY_EXTRA (equivale a kEmptyExtra).
 
-export const COURSES = [
+import { MORE_COURSES } from './coursesMore.js';
+import { VIDEO_ADDS, NEW_VIDEO_COURSES, MORE_EXTRAS } from './videosMore.js';
+
+const BASE_COURSES = [
   {
     id: "v-teoria",
     title: "Teoría musical desde cero",
@@ -915,7 +918,13 @@ export const COURSES = [
   },
 ];
 
-export const LESSON_EXTRAS = {
+// Material añadido en LivePads: vídeos nuevos al final de cada curso, cursos en vídeo nuevos (antes de
+// la Biblioteca) y cursos de práctica (al final, con sus extras dentro de cada lección).
+for (const c of BASE_COURSES) if (VIDEO_ADDS[c.id]) c.lessons.push(...VIDEO_ADDS[c.id]);
+const LIB_AT = BASE_COURSES.findIndex((c) => c.id === 'v-biblioteca');
+export const COURSES = [...BASE_COURSES.slice(0, LIB_AT), ...NEW_VIDEO_COURSES, ...BASE_COURSES.slice(LIB_AT), ...MORE_COURSES];
+
+const BASE_EXTRAS = {
   "3tE78JZ_6Lg": {
     practice: [
       { label: "Entrenar intervalos", route: "ex:intervalos", icon: "arrowUpDown" },
@@ -2184,6 +2193,7 @@ export const LESSON_EXTRAS = {
     },
   },
 };
+export const LESSON_EXTRAS = { ...BASE_EXTRAS, ...MORE_EXTRAS };
 
 export const EMPTY_EXTRA = Object.freeze({ practice: [], quiz: [], reflect: [] });
 
@@ -2201,5 +2211,5 @@ export function youtubeId(url) {
 /** Extras de una lección (o EMPTY_EXTRA si no tiene). */
 export function extrasFor(lesson) {
   const id = youtubeId(lesson && lesson.video);
-  return (id && LESSON_EXTRAS[id]) || EMPTY_EXTRA;
+  return (id && LESSON_EXTRAS[id]) || (lesson && lesson.extras) || EMPTY_EXTRA;
 }

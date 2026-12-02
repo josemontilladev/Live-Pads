@@ -1199,6 +1199,138 @@ function keySignatures(r, lv) {
   });
 }
 
+// ── Coros, mezcla y dirección (ampliación) ─────────────────────────────────
+const CHORD_SHAPE = { M: [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10] };
+const TONE_NAME = ['Fundamental', '3ª', '5ª', '7ª'];
+const chordLabel = (pc, type) => `${noteName(pc)}${type === 'M' ? '' : type}`;
+const toneOf = (i) => (i === 0 ? 'la fundamental' : `la ${TONE_NAME[i]}`);
+
+/** Coros: suena un acorde y luego una voz. ¿Qué nota del acorde canta? */
+function chordTone(r, lv) {
+  const type = lv <= 2 ? 'M' : lv === 4 ? pick(r, ['M', 'm', '7']) : pick(r, ['M', 'm']);
+  const rootPc = r.nextInt(12);
+  const root = 48 + mod(rootPc - 48, 12);
+  const shape = CHORD_SHAPE[type];
+  const pool = lv === 1 ? [0, 2] : type === '7' ? [0, 1, 2, 3] : [0, 1, 2];
+  const which = pick(r, pool);
+  const voice = root + 12 + shape[which];
+  const chord = shape.map((i) => root + i);
+  const together = lv >= 5;
+  const m = new Mix(together ? 3.2 : 4.4).chord(chord, 0.1, together ? 2.9 : 2.0);
+  m.note(voice, together ? 0.1 : 2.4, together ? 2.9 : 1.8, { amp: 0.62 });
+  const choices = pool.map((i) => TONE_NAME[i]);
+  const name = chordLabel(rootPc, type);
+  return question({
+    prompt: together ? '¿Qué nota del acorde canta la voz?' : '¿Qué nota del acorde cantó la voz?',
+    tag: together ? `Acorde de ${name} con una voz encima` : `Primero el acorde de ${name}, después la voz`,
+    audio: m.out(),
+    choices,
+    answer: choices.indexOf(TONE_NAME[which]),
+    explanation: `Cantaba ${toneOf(which)} de ${name}: ${noteLabel(mod(rootPc + shape[which], 12))}`,
+    hint: 'La fundamental «descansa» con el bajo; la 3ª da el color (mayor o menor); la 5ª suena abierta y estable; la 7ª pide moverse.',
+    pcs: shape.map((i) => mod(rootPc + i, 12)),
+    root: mod(rootPc + shape[which], 12),
+  });
+}
+
+/** Coros: escucha el acorde y canta la nota que se pide. */
+function singChordTone(r, lv) {
+  const type = lv >= 4 ? pick(r, ['M', 'm']) : 'M';
+  const which = lv === 1 ? 0 : lv === 2 ? 2 : lv <= 4 ? 1 : pick(r, [0, 1, 2]);
+  const rootPc = r.nextInt(12);
+  const root = 48 + mod(rootPc - 48, 12);
+  const shape = CHORD_SHAPE[type];
+  const targetPc = mod(rootPc + shape[which], 12);
+  const staffMidi = root + 12 + shape[which];
+  const name = chordLabel(rootPc, type);
+  return question({
+    kind: 'sing',
+    prompt: `Canta ${toneOf(which)} de ${name}`,
+    tag: 'Escucha el acorde y encuentra tu voz dentro de él',
+    audio: new Mix(3.0).chord(shape.map((i) => root + i), 0.1, 2.7).out(),
+    explanation: `${toneOf(which).replace(/^la/, 'La')} de ${name} es ${noteLabel(targetPc)}`,
+    hint: which === 1 ? 'Tararea la fundamental y sube por la escala: la 3ª es la segunda nota a la que llegas.' : which === 2 ? 'Tararea la fundamental y salta como en el comienzo de «Estrellita»: esa es la 5ª.' : 'La fundamental es la nota en la que el acorde «descansa»; suele ser la más grave.',
+    staff: [staffMidi],
+    staffShown: lv <= 2,
+    sing: { targetPc, toleranceCents: 40, targetMidi: staffMidi },
+  });
+}
+
+/** Sonido: dos veces la misma nota con distinto nivel. ¿Cuál suena más fuerte? */
+function loudness(r, lv) {
+  const db = [6, 4, 3, 2, 1][clamp(lv - 1, 0, 4)];
+  const same = lv >= 3 && r.nextInt(5) === 0;
+  const first = r.nextBool();
+  const hi = 0.5, lo = hi * Math.pow(10, -db / 20);
+  const note = 55 + r.nextInt(10);
+  const a1 = same || first ? hi : lo, a2 = same || !first ? hi : lo;
+  const m = new Mix(3.4).note(note, 0.1, 1.3, { amp: a1 }).note(note, 1.8, 1.3, { amp: a2 });
+  const choices = lv >= 3 ? ['La 1ª', 'Iguales', 'La 2ª'] : ['La 1ª', 'La 2ª'];
+  const correct = same ? 'Iguales' : first ? 'La 1ª' : 'La 2ª';
+  return question({
+    prompt: '¿Cuál suena más fuerte?',
+    tag: 'La misma nota dos veces',
+    audio: m.out(),
+    choices,
+    answer: choices.indexOf(correct),
+    explanation: same ? 'Sonaban igual.' : `${first ? 'La 1ª' : 'La 2ª'} estaba ${db} dB más fuerte.`,
+    hint: 'Unos 3 dB es un cambio pequeño pero claro; 1 dB es lo mínimo que distingue un oído entrenado. Así de fino se mueve un fader.',
+  });
+}
+
+// [nivel, situación, respuesta correcta, [otras], por qué]
+const MIX_CASES = [
+  [1, 'El medidor del canal de la voz llega al rojo en cada frase fuerte. ¿Qué haces primero?', 'Bajo la ganancia del canal', ['Bajo el fader', 'Subo el volumen general', 'Quito los graves'], 'El rojo es saturación en la entrada: se corrige con la ganancia. El fader solo cambia cuánto sale.'],
+  [1, '¿Cuándo se ajusta la ganancia de un canal?', 'En la prueba, con el músico tocando lo más fuerte que lo hará', ['En medio del culto, cuando suena bajo', 'Nunca: se deja en el centro', 'Después de ecualizar'], 'Con el nivel más fuerte real, el medidor queda alto sin llegar al rojo y el resto de la mezcla se hace con los faders.'],
+  [1, 'Un canal se oye con soplido (ruido) aunque el fader está alto. ¿Qué pasa probablemente?', 'La ganancia está muy baja y el fader compensa', ['La ganancia está muy alta', 'Falta reverb', 'El micrófono es demasiado bueno'], 'Si entra poca señal, subir el fader sube también el ruido. Mejor más ganancia y menos fader.'],
+  [1, 'Fader en «0» (0 dB) significa…', 'Que el canal sale al mismo nivel con el que entra', ['Que el canal está apagado', 'Que está al máximo', 'Que no tiene ecualización'], 'El 0 es la ganancia unitaria: ni sube ni baja. Es el punto de trabajo ideal del fader.'],
+  [1, 'Antes de cambiar un micrófono de un músico a otro, ¿qué conviene hacer?', 'Bajar el fader o silenciar el canal (mute)', ['Subir la ganancia', 'Apagar la consola', 'Quitar el filtro pasa-altos'], 'Así evitas golpes y ruidos fuertes en la sala mientras se mueve el micrófono.'],
+  [1, 'La mezcla entera suena distorsionada aunque ningún canal llega al rojo. ¿Dónde miras?', 'En el medidor del máster (la salida general)', ['En la ganancia del bombo', 'En la reverb', 'En los monitores'], 'Muchos canales sumados pueden saturar la salida. Baja el máster o los faders en conjunto.'],
+  [1, '¿Para qué sirve el botón PFL / Solo de un canal?', 'Para escuchar ese canal solo en los auriculares del técnico', ['Para apagar el canal', 'Para mandarlo a los monitores', 'Para subirlo al máximo'], 'PFL te deja revisar un canal sin cambiar lo que escucha la sala.'],
+  [2, 'La voz suena «encerrada» o nasal. ¿Qué zona recortas un poco?', 'Medios bajos (300–800 Hz)', ['Agudos (8–12 kHz)', 'Graves (40–80 Hz)', 'Ninguna: subo los agudos'], 'El exceso de medios bajos da sensación de caja o nariz. Recortar ahí aclara.'],
+  [2, 'No se entiende la letra de lo que canta la voz principal. ¿Qué zona ayuda?', 'Presencia (2–4 kHz)', ['Graves (60–120 Hz)', 'Medios bajos (250–400 Hz)', 'Subgraves (por debajo de 40 Hz)'], 'La inteligibilidad de las consonantes vive en 2–4 kHz. Antes de subirla, prueba a bajar esa zona en guitarras y teclados.'],
+  [2, '¿En qué canales se suele activar el filtro pasa-altos (HPF)?', 'En casi todos, menos bombo y bajo', ['Solo en el bombo', 'En ninguno', 'Solo en el máster'], 'Quita graves que no aportan (golpes, ruido de escenario) y deja espacio para bombo y bajo.'],
+  [2, 'Bombo y bajo suenan como una masa sin definición. ¿Qué pruebas?', 'Darle a cada uno su zona de graves y recortar la del otro', ['Subir los dos', 'Quitar el bajo', 'Poner más reverb'], 'Por ejemplo: bombo con cuerpo en 60 Hz y bajo en 100 Hz, recortando un poco cada zona en el otro.'],
+  [2, 'Los platillos y la voz «cansan» y suenan chillones. ¿Qué haces?', 'Recorto un poco los agudos altos (5–8 kHz)', ['Subo los graves de todo', 'Subo la ganancia', 'Quito el filtro pasa-altos'], 'Demasiado brillo fatiga al oído. Un recorte suave en esa zona lo calma.'],
+  [2, 'La regla de oro al ecualizar es…', 'Recortar antes de subir', ['Subir todo un poco', 'Ecualizar solo con los ojos', 'Usar siempre los mismos ajustes'], 'Casi siempre sobra algo antes de que falte. Recortar limpia sin sumar ruido ni acoples.'],
+  [2, 'La guitarra acústica suena retumbante en la sala. ¿Qué zona revisas?', 'Graves y medios bajos (100–250 Hz)', ['Agudos (10 kHz)', 'Presencia (3 kHz)', 'Ninguna: subo el volumen'], 'La caja de la acústica resuena en graves. Un pasa-altos y un recorte suave la limpian.'],
+  [3, 'Empieza un pitido agudo y continuo en el monitor de la voz. ¿Qué es lo más rápido?', 'Bajar ese envío de monitor y buscar la frecuencia', ['Subir el máster', 'Pedir al cantante que cante más fuerte', 'Apagar la reverb'], 'Es un acople (feedback). Baja primero lo que lo alimenta y luego recorta esa frecuencia con el ecualizador del monitor.'],
+  [3, '¿Dónde se coloca un monitor de piso respecto al micrófono de voz?', 'Detrás del micrófono, en la zona donde el micrófono menos capta', ['Delante del micrófono', 'Apuntando a la congregación', 'Pegado a la batería'], 'Los micrófonos cardioides rechazan lo que llega por detrás: ahí el monitor acopla menos.'],
+  [3, 'El cantante pide «más de todo» en su monitor. ¿Qué haces?', 'Le pregunto qué necesita oír y subo solo eso, o bajo lo que estorba', ['Subo todos los envíos', 'Le subo la reverb', 'Le apago el monitor'], 'Subir todo lleva al acople y al ruido. Menos es más: lo esencial y claro.'],
+  [3, '¿Qué suele necesitar el baterista en su monitor?', 'Bajo y la voz guía (o el click)', ['Solo su batería', 'Toda la mezcla al máximo', 'Solo los coros'], 'Para tocar en tiempo necesita su ancla rítmica (el bajo) y saber dónde va la canción.'],
+  [3, '¿Qué ventaja tienen los in-ears frente a los monitores de piso?', 'Menos volumen en el escenario y menos acoples', ['Suenan siempre más fuerte', 'No necesitan mezcla', 'No cuestan nada'], 'Con in-ears el escenario queda más silencioso y la sala se mezcla mejor; además protegen el oído si se usan a volumen moderado.'],
+  [3, 'Un micrófono de mano acopla cuando el cantante lo baja hacia el monitor. ¿Qué le enseñas?', 'A no apuntar el micrófono hacia el monitor ni taparle la rejilla', ['A cantar más lejos', 'A gritar', 'A subirle la ganancia'], 'Apuntar al monitor o tapar la cápsula con la mano cambia el patrón del micrófono y provoca acoples.'],
+  [4, 'Durante el coro la banda tapa la voz principal. ¿Qué es lo primero?', 'Bajar un poco los instrumentos que compiten con la voz', ['Subir la voz al máximo', 'Ponerle más reverb', 'Subir el máster'], 'La voz debe ir por encima. A veces bajar 2–3 dB de guitarras y teclados abre más espacio que subir la voz.'],
+  [4, 'Entre una canción y la oración el pastor habla y no se entiende. ¿Qué revisas?', 'Que su canal esté abierto, con presencia y sin la reverb de la música', ['Que la batería siga sonando', 'Que la reverb esté al máximo', 'Que el bajo esté alto'], 'La voz hablada necesita claridad: sin efectos largos y con la banda bajando o en silencio.'],
+  [4, '¿En qué orden armas la mezcla en la prueba de sonido?', 'Batería y bajo, luego armonía (guitarras, teclados) y al final voces', ['Primero la reverb', 'Todo a la vez', 'Primero los coros'], 'Construir desde la base rítmica deja ver qué espacio queda para cada cosa.'],
+  [4, 'Los coros se oyen más que la voz principal. ¿Qué haces?', 'Bajo los coros por debajo de la voz principal', ['Subo la voz principal al máximo', 'Quito los coros', 'Subo la reverb'], 'Los coros acompañan: deben arropar la voz principal, no competir con ella.'],
+  [4, 'La reverb de las voces hace que todo suene lejano y confuso. ¿Qué ajustas?', 'Menos cantidad o un tiempo de reverb más corto', ['Más reverb', 'Más graves', 'Más ganancia'], 'La reverb da ambiente, pero en exceso aleja la voz y le quita claridad, sobre todo en salas que ya resuenan.'],
+  [4, '¿Cuál es la mejor prueba de que la mezcla funciona?', 'Caminar por la sala y comprobar que la letra se entiende', ['Mirar los medidores', 'Que suene fuerte en la consola', 'Que los músicos no se quejen'], 'La mezcla sirve a la congregación: que se entienda la letra y nadie se canse.'],
+];
+const MIX_TAGS = ['Ganancia y niveles', 'Ecualización', 'Monitores y acoples', 'Mezcla en vivo'];
+
+function mixCases(r, lv) {
+  const pool = lv >= 5 ? MIX_CASES : MIX_CASES.filter((c) => c[0] === lv);
+  const [lvl, prompt, correct, others, why] = pick(r, pool);
+  return mk(r, prompt, null, [correct, ...others], correct, why, { max: 4, tag: MIX_TAGS[lvl - 1] });
+}
+
+/** Dirección: señas de números (cuántos dedos = qué grado). ¿A qué acorde vamos? */
+const SIGN_DEG = { 1: [0, false, 'I'], 2: [2, true, 'ii'], 3: [4, true, 'iii'], 4: [5, false, 'IV'], 5: [7, false, 'V'], 6: [9, true, 'vi'] };
+function handSigns(r, lv) {
+  const key = lv <= 2 ? pick(r, [0, 7, 2]) : lv === 3 ? pick(r, [0, 7, 2, 9, 4, 5, 10]) : r.nextInt(12);
+  const degs = lv === 1 ? [1, 4, 5] : lv === 2 ? [1, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
+  const n = pick(r, degs);
+  const chordOf = (d) => `${noteName(key + SIGN_DEG[d][0])}${SIGN_DEG[d][1] ? 'm' : ''}`;
+  const pool = degs.map(chordOf);
+  const correct = chordOf(n);
+  return mk(r, `Tono de ${noteName(key)}: el director muestra ${n} ${n === 1 ? 'dedo' : 'dedos'}`, null, pool, correct, `${n} = ${SIGN_DEG[n][2]} → ${correct}`, {
+    max: 4, ordered: true, tag: '¿A qué acorde vamos?',
+    hint: 'Los dedos dicen el grado: 1 = I, 4 = IV, 5 = V, 6 = vi (menor). En el tono de G: 4 dedos = C.',
+    pcs: uniq([mod(key, 12), mod(key + SIGN_DEG[n][0], 12)]), root: mod(key + SIGN_DEG[n][0], 12),
+  });
+}
+
 // ── Catálogo ─────────────────────────────────────────────────────────────────
 const ALL = ['Voz', 'Guitarra', 'Bajo', 'Teclado', 'Director/a'];
 
@@ -1258,6 +1390,11 @@ export const EXERCISES = [
   ex({ id: 'grado-acorde', title: 'Grado del acorde', subtitle: 'Tónica y luego… ¿I, IV, V, vi?', icon: 'list-ordered', roles: ['Teclado', 'Guitarra', 'Bajo', 'Director/a'], gen: chordDegree, group: 'acordes', isNew: true, levelNames: ['I, IV y V', '+ vi', 'Todos los grados', 'Más rápido'] }),
   ex({ id: 'campo-armonico', title: 'Campo armónico', subtitle: '¿Qué acordes son del tono?', icon: 'layout-grid', roles: ['Teclado', 'Guitarra', 'Bajo', 'Director/a', 'Voz'], gen: harmonicField, listens: false, group: 'acordes', isNew: true, levelNames: ['Tonos comunes', '¿Cuál no pertenece?', 'Todos los tonos'] }),
   ex({ id: 'armaduras', title: 'Armaduras y relativas', subtitle: 'Sostenidos, bemoles y relativa menor', icon: 'hash', roles: ALL, gen: keySignatures, listens: false, group: 'lectura', isNew: true, levelNames: ['Sostenidos', 'Bemoles', 'Relativa menor', 'Mezclado'] }),
+  ex({ id: 'nota-del-acorde', title: 'Tu nota en el acorde', subtitle: 'Para coros: ¿fundamental, 3ª o 5ª?', icon: 'users-round', roles: ['Voz', 'Director/a', 'Teclado'], gen: chordTone, group: 'voz', isNew: true, levelNames: ['Fundamental o 5ª', '+ la 3ª', 'Mayores y menores', '+ acordes con 7ª', 'Voz y acorde a la vez'] }),
+  ex({ id: 'canta-acorde', title: 'Canta dentro del acorde', subtitle: 'Escucha el acorde y canta tu voz', icon: 'mic-vocal', roles: ['Voz', 'Director/a'], gen: singChordTone, group: 'voz', isNew: true, levelNames: ['La fundamental', 'La 5ª', 'La 3ª', '3ª en mayor y menor', 'Cualquiera'] }),
+  ex({ id: 'volumen', title: 'Oído para el volumen', subtitle: '¿Cuál suena más fuerte? En decibelios', icon: 'volume-2', roles: ['Sonido', 'Director/a', 'Batería'], gen: loudness, group: 'sonido', isNew: true, levelNames: ['6 dB', '4 dB', '3 dB · o iguales', '2 dB', '1 dB'] }),
+  ex({ id: 'mezcla-casos', title: 'Casos de mezcla', subtitle: '¿Qué harías en la consola?', icon: 'sliders-horizontal', roles: ['Sonido', 'Director/a'], gen: mixCases, listens: false, group: 'sonido', isNew: true, levelNames: MIX_TAGS.concat('Todo mezclado') }),
+  ex({ id: 'senas-numeros', title: 'Señas de números', subtitle: 'Dedos del director = grado del acorde', icon: 'hand', roles: ['Director/a', 'Guitarra', 'Bajo', 'Teclado', 'Voz'], gen: handSigns, listens: false, group: 'sonido', isNew: true, levelNames: ['I, IV y V', '+ vi', 'Todos · tonos comunes', 'Todos los tonos'] }),
   ex({ id: 'transposicion', title: 'Transposición', subtitle: 'Acordes por grado y cambios de tono', icon: 'arrow-left-right', roles: ['Director/a', 'Teclado', 'Guitarra', 'Voz', 'Bajo'], gen: transposition, listens: false, group: 'sonido', levelNames: ['I, IV y V', 'ii, iii y vi', 'Subir o bajar el tono', 'Mezclado'] }),
 ];
 

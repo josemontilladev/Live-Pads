@@ -20,9 +20,9 @@ const many = (id, level, n = 200, seed = 11) => {
 const ivBySemis = Object.fromEntries(Object.entries(INTERVAL_NAMES).map(([k, v]) => [v, Number(k)]));
 
 // ── Catálogo ─────────────────────────────────────────────────────────────────
-test('catálogo: 44 ejercicios con ids únicos y metadatos válidos', () => {
-  assert.equal(EXERCISES.length, 44);
-  assert.equal(new Set(EXERCISES.map((e) => e.id)).size, 44);
+test('catálogo: 49 ejercicios con ids únicos y metadatos válidos', () => {
+  assert.equal(EXERCISES.length, 49);
+  assert.equal(new Set(EXERCISES.map((e) => e.id)).size, 49);
   assert.equal(GROUPS.length, 8);
   assert.equal(ROLES.length, 7);
   const groupIds = new Set(GROUPS.map((g) => g.id));
@@ -32,9 +32,9 @@ test('catálogo: 44 ejercicios con ids únicos y metadatos válidos', () => {
     assert.ok(['piano', 'guitar', 'bass', 'drums'].includes(e.sound), e.id);
     assert.ok(typeof e.icon === 'string' && e.icon.length > 0, e.id);
   }
-  assert.equal(EXERCISES.filter((e) => e.isNew).length, 6);
+  assert.equal(EXERCISES.filter((e) => e.isNew).length, 11);
   assert.equal(exercisesFor('Bajo').every((e) => e.roles.includes('Bajo')), true);
-  assert.equal(exercisesFor(null).length, 44);
+  assert.equal(exercisesFor(null).length, 49);
 });
 
 test('todos los ejercicios × niveles generan 30 preguntas válidas con semilla fija', () => {

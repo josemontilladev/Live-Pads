@@ -1,4 +1,5 @@
-• Companion: la letra de los móviles sigue a la canción. La línea que se canta se resalta y se centra sola (con la letra sincronizada); si el músico desplaza a mano, se respeta unos segundos.
-• Companion: los móviles reciben la canción aunque la lances desde Stems, el Servicio, el reproductor flotante o al pasar sola a la siguiente (antes solo al elegirla en Pads).
-• Tema Consola: los menús desplegables tienen su propio fondo oscuro y se leen bien, y Aprender tiene más contraste.
-• El selector de repertorio ocupa una sola línea y el botón «Cambiar» del PIN del Companion ya no se sale de su sitio.
+• Aprender, más material: 10 cursos nuevos. Salud vocal, Técnica vocal, Cómo practicar y crecer, Guitarra eléctrica ambiental, Fundamentos bíblicos de la adoración, El carácter del adorador (devocional de 5 días), Dirigir a la congregación, Ensayos que rinden, In-ears y monitoreo personal, y Leer música y solfeo (en vídeo).
+• 39 vídeos nuevos en español con su repaso: batería y cajón, voz y segundas voces, bajo, guitarra eléctrica y rasgueos, sonido (acoples, voces, in-ears), dirección de alabanza y adoración bíblica.
+• 5 ejercicios nuevos: Tu nota en el acorde y Canta dentro del acorde (para coros), Oído para el volumen (en decibelios), Casos de mezcla y Señas de números.
+• 9 recursos gratuitos nuevos (solfeo, higiene vocal, música en la Biblia y devocionales). Las lecciones de práctica ahora traen repaso, reflexión y versículo.
+• Aprender ocupa toda la pantalla, con portadas tipo librería; la Guitarra y bajo ya no parpadea al cambiar de acorde, y el repertorio de la biblioteca tiene su propia fila con menú.

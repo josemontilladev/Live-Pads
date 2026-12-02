@@ -11,15 +11,16 @@ const video = COURSES.filter((c) => c.kind === 'video');
 const lessonsOf = (cs) => cs.flatMap((c) => c.lessons);
 
 test('courses: counts and order (videos first, like kAllCourseTemplates)', () => {
-  assert.equal(text.length, 11);
-  assert.equal(lessonsOf(text).length, 54);
-  assert.equal(video.length, 11);
-  assert.equal(lessonsOf(video).length, 62);
-  assert.equal(COURSES.length, 22);
-  assert.deepEqual(COURSES.map((c) => c.kind), [...Array(11).fill('video'), ...Array(11).fill('text')]);
+  assert.equal(text.length, 20);
+  assert.equal(lessonsOf(text).length, 95);
+  assert.equal(video.length, 12);
+  assert.equal(lessonsOf(video).length, 101);
+  assert.equal(COURSES.length, 32);
+  assert.deepEqual(COURSES.map((c) => c.kind), [...Array(12).fill('video'), ...Array(20).fill('text')]);
   assert.equal(COURSES[0].id, 'v-teoria');
-  assert.equal(COURSES[10].id, 'v-biblioteca');
-  assert.equal(COURSES[11].id, 'voz-calentamiento');
+  assert.equal(COURSES[10].id, 'v-lectura');
+  assert.equal(COURSES[11].id, 'v-biblioteca');
+  assert.equal(COURSES[12].id, 'voz-calentamiento');
   assert.equal(new Set(COURSES.map((c) => c.id)).size, COURSES.length);
 });
 
@@ -43,7 +44,7 @@ test('courses: every course and lesson is complete', () => {
 
 test('courses: video URLs are YouTube and have extras', () => {
   const withVideo = COURSES.flatMap((c) => c.lessons.filter((l) => l.video).map((l) => [c, l]));
-  assert.equal(withVideo.length, 56);
+  assert.equal(withVideo.length, 95);
   for (const [c, l] of withVideo) {
     assert.equal(c.kind, 'video');
     assert.match(l.video, /^https:\/\/www\.youtube\.com\/watch\?v=/);
@@ -68,16 +69,19 @@ test('youtubeId matches extractYoutubeId() behaviour', () => {
   assert.equal(youtubeId(null), null);
 });
 
-test('lesson extras: 56 entries, 112 quiz questions, valid shapes', () => {
+const ROUTE_OK = (r) => { const [k, a] = r.split(':'); return k === 'course' ? COURSES.some((c) => c.id === a) : k === 'icourse' ? ICOURSES.some((c) => c.id === a) : k === 'guide' ? ['campo', 'checklists', 'versiculos'].includes(a) : k === 'ex' || k === 'tool'; };
+
+test('lesson extras: 95 entries, 151 quiz questions, valid shapes', () => {
   const entries = Object.entries(LESSON_EXTRAS);
-  assert.equal(entries.length, 56);
+  assert.equal(entries.length, 95);
   let quizCount = 0;
   for (const [id, e] of entries) {
     assert.equal(id.length, 11);
     assert.ok(Array.isArray(e.practice) && Array.isArray(e.quiz) && Array.isArray(e.reflect), id);
     for (const p of e.practice) {
       assert.ok(p.label && p.icon, id);
-      assert.match(p.route, /^(ex|tool|guide):[\w-]+$/, id);
+      assert.match(p.route, /^(ex|tool|guide|course|icourse):[\w-]+$/, id);
+      assert.ok(ROUTE_OK(p.route), `${id}: ${p.route}`);
     }
     for (const q of e.quiz) {
       quizCount++;
@@ -90,7 +94,19 @@ test('lesson extras: 56 entries, 112 quiz questions, valid shapes', () => {
     for (const r of e.reflect) assert.ok(typeof r === 'string' && r.trim(), id);
     if (e.verse) assert.ok(e.verse.ref && e.verse.text, id);
   }
-  assert.equal(quizCount, 112);
+  assert.equal(quizCount, 151);
+});
+
+test('practice courses carry their own extras (quiz with the right answer first)', () => {
+  const inline = COURSES.flatMap((c) => c.lessons.filter((l) => l.extras).map((l) => [c, l]));
+  assert.equal(inline.length, 41);
+  for (const [c, l] of inline) {
+    assert.equal(c.kind, 'text', c.id);
+    assert.equal(extrasFor(l), l.extras);
+    for (const p of l.extras.practice) assert.ok(ROUTE_OK(p.route), `${c.id}: ${p.route}`);
+    for (const q of l.extras.quiz) { assert.equal(q.answer, 0); assert.ok(q.why); assert.equal(new Set(q.options).size, q.options.length, q.q); }
+    if (l.extras.verse) assert.ok(l.extras.verse.ref && l.extras.verse.text);
+  }
 });
 
 test('icourses: 4 courses, 15 units, 22 lessons, valid steps', () => {
@@ -165,7 +181,7 @@ test('guides: checklists and verses', () => {
 });
 
 test('resources: library and channels', () => {
-  assert.equal(LIBRARY.length, 33);
+  assert.equal(LIBRARY.length, 42);
   for (const r of LIBRARY) {
     assert.ok(RES_CATEGORIES.includes(r.category), r.title);
     assert.ok(RES_KINDS.includes(r.kind), r.title);
@@ -175,8 +191,8 @@ test('resources: library and channels', () => {
   }
   const ch = channelsFrom(COURSES);
   assert.equal(ch.length, 14);
-  assert.deepEqual(ch.slice(0, 2), [{ name: 'Astrid Ventura', count: 3 }, { name: 'Agustín Vielman · Worship Office', count: 3 }]);
-  assert.equal(channelsFrom(COURSES, 99).length, 46);
+  assert.deepEqual(ch.slice(0, 2), [{ name: 'Coalición por el Evangelio', count: 4 }, { name: 'ChordHouse', count: 3 }]);
+  assert.equal(channelsFrom(COURSES, 99).length, 75);
   for (let i = 1; i < ch.length; i++) assert.ok(ch[i - 1].count >= ch[i].count);
   assert.ok(ch.every((c) => !/en YouTube/.test(c.name)));
 });
