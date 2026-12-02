@@ -224,9 +224,9 @@ export function openICourse(host, courseId, { lessonId = null, go } = {}) {
     let body = '';
     if (st.t === 'teach') body = `${st.title ? `<div class="ln-prompt">${esc(st.title)}</div>` : ''}<div class="ln-md" style="max-width:680px;white-space:pre-line">${esc(st.body)}</div>`;
     if (st.t === 'quiz') body = `<div class="ln-prompt">${esc(st.question)}</div><div class="ln-choices">${st.options.map((o, i) => `<button type="button" class="ln-choice${picked != null && i === st.answer ? ' is-ok' : ''}${picked != null && i === picked && picked !== st.answer ? ' is-bad' : ''}" data-opt="${i}" ${picked != null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>${picked != null ? `<div class="ln-feedback ${picked === st.answer ? 'is-ok' : 'is-bad'}">${esc(st.explain || '')}</div>` : ''}`;
-    if (st.t === 'practice') body = `<div class="ln-prompt">${esc(st.label)}</div><p class="ln-hint">Una sesión corta del ejercicio para fijar lo aprendido.</p><div class="ln-actions"><button type="button" class="ln-listen" data-ex="${esc(st.exercise)}" data-lvl="${st.level || 1}">▶ Practicar</button></div>`;
+    if (st.t === 'practice') body = `<div class="ln-prompt">${esc(st.label)}</div><p class="ln-hint">Una sesión corta del ejercicio para fijar lo aprendido.</p><div class="ln-actions"><button type="button" class="ln-listen" data-ex="${esc(st.exercise)}" data-lvl="${st.level || 1}">${UI_ICON.play}Practicar</button></div>`;
     host.innerHTML = `<div class="ln-player" style="--c:${c.color || 'var(--accent)'}">${topbarHtml({ color: c.color || 'var(--accent)', icon: icourseIcon(c), badge: c.title, title: esc(lesson.title), back: { label: c.title, attrs: 'data-act="lessons"' }, right: `<span class="ln-progress">${lesson.steps.map((_, i) => `<span class="${i < step ? 'is-ok' : i === step ? 'is-now' : ''}"></span>`).join('')}</span><small class="ln-topbar-count">Paso ${step + 1} de ${lesson.steps.length}</small>` })}
-      <div class="ln-stage">${body}${st.visual ? `<div class="ln-visual">${visualHtml(st.visual)}</div>` : ''}${ev ? '<button type="button" class="ln-listen is-soft" data-act="play">🔊 Escuchar</button>' : ''}
+      <div class="ln-stage">${body}${st.visual ? `<div class="ln-visual">${visualHtml(st.visual)}</div>` : ''}${ev ? `<button type="button" class="ln-listen is-soft" data-act="play">${UI_ICON.speaker}Escuchar</button>` : ''}
         <div class="ln-actions"><button type="button" class="ln-btn" data-act="prev" ${step === 0 ? 'disabled' : ''}>← Atrás</button><button type="button" class="ln-btn ln-btn--primary" data-act="cont" ${st.t === 'quiz' && picked == null ? 'disabled' : ''}>${last ? 'Terminar lección' : 'Continuar'}</button></div>
       </div></div>`;
   }
@@ -274,7 +274,7 @@ export function openGuide(host, guide, { go } = {}) {
       <div class="ln-chips">${HARMONIC_FIELD.names.map((n, i) => `<button type="button" class="ln-chip${i === key ? ' is-on' : ''}" data-key="${i}">${esc(n)}</button>`).join('')}</div>
       <div class="ln-grid">${chords.map((c, i) => `<button type="button" class="ln-card" data-chord="${i}"><span class="ln-hint" style="text-align:left">${esc(c.roman)}</span><b style="font-size:20px">${esc(c.chord)}</b><small>${esc(c.role)}</small></button>`).join('')}</div>
       <h3>Progresiones comunes</h3>
-      <div class="ln-grid">${HARMONIC_FIELD.progressions.map((p, i) => `<button type="button" class="ln-card" data-prog="${i}"><b>${esc(p.name)}</b><small>${p.degrees.map((d) => esc(chords[d] ? chords[d].chord : '')).join(' – ')}</small><small>${esc(p.desc)}</small><span class="ln-meta">🔊 Escuchar</span></button>`).join('')}</div>`;
+      <div class="ln-grid">${HARMONIC_FIELD.progressions.map((p, i) => `<button type="button" class="ln-card" data-prog="${i}"><b>${esc(p.name)}</b><small>${p.degrees.map((d) => esc(chords[d] ? chords[d].chord : '')).join(' – ')}</small><small>${esc(p.desc)}</small><span class="ln-meta">${UI_ICON.speaker}Escuchar</span></button>`).join('')}</div>`;
   }
   function checklists() {
     const st = ld('livepads.learn.checks', {});

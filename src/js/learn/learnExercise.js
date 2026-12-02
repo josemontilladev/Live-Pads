@@ -6,7 +6,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { exerciseById, makeRng, getLatinNames, GROUPS } from './exerciseBank.js';
-import { topbarHtml, GROUP_ICON } from './learnUi.js';
+import { topbarHtml, GROUP_ICON, UI_ICON } from './learnUi.js';
 import { nextQuestion, createHistory, SESSION_LENGTH, sessionSummary } from './session.js';
 import { checkChoice, pianoTap, checkPiano, pianoFeedback, checkFret, scoreRhythmSpec, rhythmTimeline, createSingTracker, detectPitch, noteName, centsFromTarget, SING_TIMEOUT_MS } from './answerCheck.js';
 import { playEvents, playNote, stopAll, feedback, openMic, audioCtx, preload } from './learnAudio.js';
@@ -127,13 +127,13 @@ export function runExercise(host, exerciseId, { level = 1, onDone, onBack } = {}
       return fretboardHtml({ strings: f.open.length, frets: 12, marks, labels });
     }
     if (q.kind === 'rhythm') {
-      if (!rh) return `<div class="ln-actions"><button type="button" class="ln-listen" data-act="rh-start" ${answered ? 'disabled' : ''}>▶ Empezar</button></div><p class="ln-hint">Suenan 4 clics de cuenta; marca el ritmo con el botón grande o con la barra espaciadora.</p>`;
+      if (!rh) return `<div class="ln-actions"><button type="button" class="ln-listen" data-act="rh-start" ${answered ? 'disabled' : ''}>${UI_ICON.play}Empezar</button></div><p class="ln-hint">Suenan 4 clics de cuenta; marca el ritmo con el botón grande o con la barra espaciadora.</p>`;
       if (rh.phase === 'running') return `<button type="button" class="ln-tap" data-act="tap">Toca aquí · Espacio</button>`;
       return '';
     }
     if (q.kind === 'sing') {
       const target = nm(q.sing.targetMidi).replace(/\d+$/, '');
-      if (!sing) return `<div class="ln-sing"><div class="ln-sing-note">${esc(target)}</div><div class="ln-actions">${q.audio ? '<button type="button" class="ln-btn" data-act="listen">Escuchar la nota</button>' : ''}<button type="button" class="ln-listen" data-act="sing" ${answered ? 'disabled' : ''}>🎤 Cantar</button></div><p class="ln-hint">Canta la nota y sostenla un momento (cualquier octava vale).</p></div>`;
+      if (!sing) return `<div class="ln-sing"><div class="ln-sing-note">${esc(target)}</div><div class="ln-actions">${q.audio ? '<button type="button" class="ln-btn" data-act="listen">Escuchar la nota</button>' : ''}<button type="button" class="ln-listen" data-act="sing" ${answered ? 'disabled' : ''}>${UI_ICON.mic}Cantar</button></div><p class="ln-hint">Canta la nota y sostenla un momento (cualquier octava vale).</p></div>`;
       const c = sing.cents;
       return `<div class="ln-sing"><div class="ln-sing-note">${esc(target)}</div><div class="ln-sing-meter"><i data-ref="needle" style="left:${c == null ? 50 : Math.max(0, Math.min(100, 50 + c / 2))}%"></i></div><div class="ln-sing-hold"><i data-ref="hold" style="width:0%"></i></div><p class="ln-hint" data-ref="singtxt">Escuchando…</p><button type="button" class="ln-btn" data-act="sing-stop">Parar</button></div>`;
     }
@@ -147,7 +147,7 @@ export function runExercise(host, exerciseId, { level = 1, onDone, onBack } = {}
       <div class="ln-stage">
         ${q.tag ? `<span class="ln-chip" style="pointer-events:none">${esc(q.tag)}</span>` : ''}
         <div class="ln-prompt">${esc(q.prompt)}</div>
-        ${q.audio && q.kind !== 'rhythm' && q.kind !== 'sing' ? '<button type="button" class="ln-listen is-soft" data-act="listen">🔊 Escuchar otra vez <small>(R)</small></button>' : ''}
+        ${q.audio && q.kind !== 'rhythm' && q.kind !== 'sing' ? `<button type="button" class="ln-listen is-soft" data-act="listen">${UI_ICON.speaker}Escuchar otra vez <small>(R)</small></button>` : ''}
         ${visuals()}
         ${input()}
         ${answered ? `<div class="ln-feedback ${ok ? 'is-ok' : 'is-bad'}"><b>${ok ? '¡Bien!' : 'No era esa.'}</b> ${esc(q.explanation || '')}${!ok && q.hint ? `<br><small>${esc(q.hint)}</small>` : ''}</div>
@@ -166,7 +166,7 @@ export function runExercise(host, exerciseId, { level = 1, onDone, onBack } = {}
         <h3 style="margin:0">${esc(sm.message)}</h3>
         <p class="ln-hint">${esc(sm.note)}</p>
         ${gained ? `<p class="ln-hint"><b>+${gained.xp} XP</b>${gained.reachedGoal ? ' · ¡Meta del día cumplida!' : ''}</p>` : ''}
-        ${gained && gained.achievements && gained.achievements.length ? `<div class="ln-ach">${gained.achievements.map((a) => `<span title="${esc(a.desc)}">🏆 ${esc(a.title)}</span>`).join('')}</div>` : ''}
+        ${gained && gained.achievements && gained.achievements.length ? `<div class="ln-ach">${gained.achievements.map((a) => `<span title="${esc(a.desc)}">${UI_ICON.trophy}${esc(a.title)}</span>`).join('')}</div>` : ''}
         <div class="ln-actions"><button type="button" class="ln-btn" data-act="again">Otra vez</button>${sm.passed && level < ex.levels ? `<button type="button" class="ln-btn ln-btn--primary" data-act="nextlevel">Siguiente nivel: ${esc(ex.levelNames[level])}</button>` : ''}<button type="button" class="ln-btn" data-act="back">Volver</button></div>
       </div></div>`;
     answered = false; q = null;

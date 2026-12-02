@@ -31,7 +31,19 @@ export const UI_ICON = {
   check: ic('<polyline points="20 6 9 17 4 12"/>'),
   play: ic('<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>'),
   layers: ic('<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>'),
+  flag: ic('<path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/>'),
+  users: ic('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'),
+  speaker: ic('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>'),
+  mic: ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  route: ic('<circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/>'),
+  youtube: ic('<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>'),
 };
+
+// Si se entra a un curso, ejercicio o guía desde una ruta, «volver» lleva a la ruta y lo dice.
+let backOverride = null;
+export const setBackOverride = (label) => { backOverride = label || null; };
+const HOME_LABELS = new Set(['Cursos', 'Ejercicios', 'Recursos']);
+const backLabel = (l) => (backOverride && HOME_LABELS.has(l) ? backOverride : l);
 
 const PALETTE = ['#7c3aed', '#2563eb', '#db2777', '#ea580c', '#0891b2', '#16a34a', '#ca8a04', '#dc2626', '#4f46e5', '#0d9488'];
 export const hueOf = (id) => PALETTE[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PALETTE.length];
@@ -44,7 +56,7 @@ export const icourseIcon = (c) => (/rítm|ritm/i.test(c.title) ? GROUP_ICON.ritm
 export function heroHtml(o) {
   const pct = o.progress && o.progress.t ? Math.round((o.progress.n / o.progress.t) * 100) : 0;
   return `<header class="ln-dhero" style="--c:${o.color}">
-    ${o.back ? `<button type="button" class="ln-back ln-back--glass" ${o.back.attrs}>← ${escH(o.back.label)}</button>` : ''}
+    ${o.back ? `<button type="button" class="ln-back ln-back--glass" ${o.back.attrs}>← ${escH(backLabel(o.back.label))}</button>` : ''}
     <div class="ln-dhero-main">
       <div class="ln-dhero-txt">
         <em>${escH(o.badge)}</em>
@@ -64,7 +76,7 @@ export function heroHtml(o) {
 /** Barra superior de un ejercicio o lección en curso: volver, icono, título y lo que vaya a la derecha. */
 export function topbarHtml({ color, icon, badge, title, back, right = '' }) {
   return `<div class="ln-player-top ln-topbar" style="--c:${color}">
-    <button type="button" class="ln-back" ${back.attrs}>← ${escH(back.label)}</button>
+    <button type="button" class="ln-back" ${back.attrs}>← ${escH(backLabel(back.label))}</button>
     <span class="ln-topbar-ic" aria-hidden="true">${icon}</span>
     <span class="ln-topbar-txt"><small>${escH(badge)}</small><h2>${title}</h2></span>
     <span class="ln-topbar-right">${right}</span>

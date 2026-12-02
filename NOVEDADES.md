@@ -1,5 +1,5 @@
-• Aprender, más material: 10 cursos nuevos. Salud vocal, Técnica vocal, Cómo practicar y crecer, Guitarra eléctrica ambiental, Fundamentos bíblicos de la adoración, El carácter del adorador (devocional de 5 días), Dirigir a la congregación, Ensayos que rinden, In-ears y monitoreo personal, y Leer música y solfeo (en vídeo).
-• 39 vídeos nuevos en español con su repaso: batería y cajón, voz y segundas voces, bajo, guitarra eléctrica y rasgueos, sonido (acoples, voces, in-ears), dirección de alabanza y adoración bíblica.
-• 5 ejercicios nuevos: Tu nota en el acorde y Canta dentro del acorde (para coros), Oído para el volumen (en decibelios), Casos de mezcla y Señas de números.
-• 9 recursos gratuitos nuevos (solfeo, higiene vocal, música en la Biblia y devocionales). Las lecciones de práctica ahora traen repaso, reflexión y versículo.
-• Aprender ocupa toda la pantalla, con portadas tipo librería; la Guitarra y bajo ya no parpadea al cambiar de acorde, y el repertorio de la biblioteca tiene su propia fila con menú.
+• Aprender estrena Rutas de aprendizaje: 9 recorridos por rol (Nuevo en el equipo, Cantante y coros, Guitarrista, Bajista, Baterista, Tecladista, Líder de alabanza, Sonido y Leer música). Cada ruta ordena cursos, ejercicios y guías en 3 etapas, marca sola lo que ya hiciste y te lleva al siguiente paso.
+• Cursos: filtro por tema (Voz, Guitarra, Bajo, Batería, Teclado, Teoría y oído, Sonido, Liderazgo y Adoración).
+• Al entrar a un curso o ejercicio desde una ruta, «volver» te devuelve a la ruta.
+• Iconos de línea en lugar de emojis en los botones de escuchar, cantar, empezar y en los logros; el teclado de los ejercicios cabe entero en pantallas bajas.
+• Arreglado: con el menú lateral cerrado se veía una sombra gris en el borde izquierdo de la ventana.

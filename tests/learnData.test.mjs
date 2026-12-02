@@ -5,6 +5,8 @@ import { COURSES, LESSON_EXTRAS, EMPTY_EXTRA, youtubeId, extrasFor } from '../sr
 import { ICOURSES, icourseLessons } from '../src/js/learn/data/icourses.js';
 import { HARMONIC_FIELD, chordsInKey, relativeMinor, CHECKLISTS, VERSE_GUIDE, verseOfWeek } from '../src/js/learn/data/guides.js';
 import { LIBRARY, RES_KINDS, RES_CATEGORIES, channelsFrom, playlistId } from '../src/js/learn/data/resources.js';
+import { PATHS, TOPICS, COURSE_TOPICS } from '../src/js/learn/data/paths.js';
+import { exerciseById } from '../src/js/learn/exerciseBank.js';
 
 const text = COURSES.filter((c) => c.kind === 'text');
 const video = COURSES.filter((c) => c.kind === 'video');
@@ -195,4 +197,28 @@ test('resources: library and channels', () => {
   assert.equal(channelsFrom(COURSES, 99).length, 75);
   for (let i = 1; i < ch.length; i++) assert.ok(ch[i - 1].count >= ch[i].count);
   assert.ok(ch.every((c) => !/en YouTube/.test(c.name)));
+});
+
+test('paths: 9 learning paths whose steps all exist', () => {
+  assert.equal(PATHS.length, 9);
+  assert.equal(new Set(PATHS.map((p) => p.id)).size, PATHS.length);
+  for (const p of PATHS) {
+    assert.ok(p.title && p.sub && /^#[0-9a-f]{6}$/i.test(p.color) && p.icon, p.id);
+    assert.equal(p.stages.length, 3, p.id);
+    const steps = p.stages.flatMap((st) => st.steps);
+    assert.equal(new Set(steps).size, steps.length, `${p.id}: repeated step`);
+    for (const r of steps) {
+      const [k, id] = r.split(':');
+      const ok = k === 'course' ? COURSES.some((c) => c.id === id) : k === 'icourse' ? ICOURSES.some((c) => c.id === id) : k === 'ex' ? !!exerciseById(id) : k === 'guide' && ['campo', 'checklists', 'versiculos'].includes(id);
+      assert.ok(ok, `${p.id}: ${r}`);
+    }
+  }
+});
+
+test('topics: every course and interactive course has a known topic', () => {
+  for (const id of [...COURSES.filter((c) => c.id !== 'v-biblioteca').map((c) => c.id), ...ICOURSES.map((c) => c.id)]) {
+    assert.ok(COURSE_TOPICS[id] && COURSE_TOPICS[id].length, id);
+    for (const t of COURSE_TOPICS[id]) assert.ok(TOPICS.includes(t), `${id}: ${t}`);
+  }
+  for (const t of TOPICS) assert.ok(Object.values(COURSE_TOPICS).some((l) => l.includes(t)), t);
 });

@@ -438,3 +438,23 @@
   .ln-dhero-main { grid-template-columns: 1fr; }
   .ln-dhero-ic { display: none; }
 }
+
+/* ── Iconos de línea dentro de botones, chips y logros ── */
+.ln-btn, .ln-chip, .ln-ach span { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.ln-listen svg, .ln-btn svg, .ln-link svg, .ln-ach span svg, .ln-chip svg, .ln-card .ln-meta svg { width: 16px; height: 16px; flex: none; }
+.ln-listen svg path[fill="currentColor"] { fill: currentColor; }
+.ln-ach span svg { color: #eab308; }
+.ln-link svg { color: var(--accent); }
+
+/* ── Rutas de aprendizaje ── */
+.ln-lrow-kind { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: color-mix(in srgb, var(--c) 72%, var(--text)); }
+.ln-lrow-kind svg { width: 13px; height: 13px; }
+.ln-path .ln-lrow-t small { line-height: 1.45; }
+
+/* ── Pantallas bajas: el pentagrama y el teclado caben sin desplazarse ── */
+@media (max-height: 820px) {
+  .ln-player .ln-stage { min-height: 0; padding: 20px 24px; gap: 12px; }
+  .ln-player .ln-visual { max-width: 600px; }
+  .ln-player .ln-visual svg { max-height: 140px; }
+  .ln-player .ln-keys { height: 128px; }
+}

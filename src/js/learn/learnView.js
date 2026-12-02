@@ -19,7 +19,8 @@ import { runExercise } from './learnExercise.js';
 import { openCourse, openICourse, openGuide, courseProgress, icourseProgress, renderMd } from './learnCourse.js';
 import { pushXp, xpBoard } from './learnCloud.js';
 import { getUser, onAuthChange } from '../cloud/supabase.js';
-import { ic, DOC_ICON, PLAY_ICON, GROUP_ICON, UI_ICON, hueOf, icourseIcon, heroHtml } from './learnUi.js';
+import { ic, DOC_ICON, PLAY_ICON, GROUP_ICON, UI_ICON, hueOf, icourseIcon, heroHtml, setBackOverride } from './learnUi.js';
+import { PATHS, TOPICS, COURSE_TOPICS } from './data/paths.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ld = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
@@ -28,7 +29,9 @@ const open = (url) => { try { window.electronAPI?.openExternal ? window.electron
 
 // Iconos de cada tema (trazo, como los de la app).
 let root = null, host = null, dispose = null;
-let tab = ld('livepads.learn.tab', 'exercises');
+let tab = ld('livepads.learn.tab', 'paths');
+let topic = ld('livepads.learn.topic', '');
+let pathReturn = null;   // 'path:<id>' si el paso abierto viene de una ruta
 let role = ld('livepads.learn.role', '');
 
 // ── Progreso (por usuario) ────────────────────────────────────────────────
@@ -64,7 +67,12 @@ function clickId(id) { setTimeout(() => document.getElementById(id)?.click(), 25
 function go(route) {
   if (dispose) { try { dispose(); } catch (_) {} dispose = null; }
   if (root) root.scrollTop = 0;
-  const [kind, a, b] = String(route).split(':');
+  let [kind, a, b] = String(route).split(':');
+  // Volver desde un paso de una ruta: a la ruta, no al inicio.
+  if (kind === 'home' && pathReturn) { [kind, a] = pathReturn.split(':'); }
+  if (kind === 'home' || kind === 'path') { pathReturn = null; setBackOverride(null); }
+  if (kind === 'guide') { const s = new Set(ld(GUIDE_SEEN, [])); s.add(a); sv(GUIDE_SEEN, [...s]); }
+  if (kind === 'path') { pathPage(a); return; }
   if (kind === 'home') { if (a) { tab = a; sv('livepads.learn.tab', tab); } home(); return; }
   if (kind === 'ex') { startExercise(a, b ? +b : null); return; }
   if (kind === 'course') { dispose = openCourse(host, a, { go }); return; }
@@ -72,6 +80,45 @@ function go(route) {
   if (kind === 'guide') { dispose = openGuide(host, a, { go }); return; }
   if (kind === 'tool') { const f = TOOLS[a]; if (f) f(); else goPads(); home(); return; }
   home();
+}
+
+// ── Rutas de aprendizaje ──────────────────────────────────────────────────
+const GUIDE_SEEN = 'livepads.learn.guides.seen';
+const GUIDE_NAMES = { campo: 'Campo armónico', checklists: 'Listas de verificación', versiculos: 'Adoración en la Biblia' };
+const pathIcon = (p) => GROUP_ICON[p.icon] || UI_ICON[p.icon] || UI_ICON.route;
+/** Un paso de una ruta: título, tipo, detalle y si está hecho. */
+function stepInfo(route, st) {
+  const [k, id] = route.split(':');
+  if (k === 'course') { const c = COURSES.find((x) => x.id === id); if (!c) return null; const n = courseProgress(c), t = c.lessons.length; return { route, title: c.title, kind: c.kind === 'video' ? 'Curso en vídeo' : 'Curso', detail: `${n} de ${t} lecciones`, done: n >= t, icon: c.kind === 'video' ? UI_ICON.youtube : UI_ICON.book }; }
+  if (k === 'icourse') { const c = ICOURSES.find((x) => x.id === id); if (!c) return null; const p = icourseProgress(c); return { route, title: c.title, kind: 'Curso interactivo', detail: `${p.n} de ${p.t} lecciones`, done: p.t > 0 && p.n >= p.t, icon: icourseIcon(c) }; }
+  if (k === 'ex') { const e = exerciseById(id); if (!e) return null; const b = P.best(st, id, 1); return { route, title: e.title, kind: 'Ejercicio', detail: b >= UNLOCK_SCORE ? `Nivel 1 superado · ${e.levels} niveles` : `Supera el nivel 1 (${UNLOCK_SCORE} de ${SESSION_LENGTH})`, done: b >= UNLOCK_SCORE, icon: GROUP_ICON[e.group] || GROUP_ICON.oido }; }
+  if (k === 'guide') { const seen = new Set(ld(GUIDE_SEEN, [])); return { route, title: GUIDE_NAMES[id] || id, kind: 'Guía', detail: seen.has(id) ? 'Abierta' : 'Ábrela y repásala', done: seen.has(id), icon: UI_ICON.book }; }
+  return null;
+}
+function pathSteps(p, st = loadProg()) { return p.stages.map((s) => ({ ...s, items: s.steps.map((r) => stepInfo(r, st)).filter(Boolean) })); }
+function pathProgress(p, st) { const all = pathSteps(p, st).flatMap((s) => s.items); return { n: all.filter((x) => x.done).length, t: all.length, next: all.find((x) => !x.done) || null }; }
+function pathPage(id) {
+  const p = PATHS.find((x) => x.id === id);
+  if (!p) { home(); return; }
+  const st = loadProg(), stages = pathSteps(p, st), pr = pathProgress(p, st);
+  let n = 0;
+  host.innerHTML = `<div class="ln-detail">${heroHtml({
+      color: p.color, icon: pathIcon(p), badge: 'Ruta de aprendizaje', title: p.title, sub: p.sub,
+      chips: [{ icon: UI_ICON.route, text: `${pr.t} pasos` }, { icon: UI_ICON.layers, text: `${p.stages.length} etapas` }],
+      back: { label: 'Rutas', attrs: 'data-go="home:paths"' },
+      cta: pr.next ? { label: pr.n ? `Continuar: ${pr.next.title}` : 'Empezar la ruta', attrs: `data-go="${esc(pr.next.route)}" data-from="path:${esc(p.id)}"` } : null,
+      progress: { n: pr.n, t: pr.t, label: pr.n >= pr.t ? '¡Ruta completada!' : `${pr.n} de ${pr.t} pasos hechos` },
+    })}
+    <div class="ln-units ln-path" style="--c:${p.color}">${stages.map((s, si) => `<section class="ln-unit"><header><span class="ln-unit-n">Etapa ${si + 1}</span><h3>${esc(s.title)}</h3><p>${esc(s.desc)}</p></header><ol class="ln-unit-list">${s.items.map((x) => { n++; const next = pr.next && pr.next.route === x.route; return `<li><button type="button" class="ln-lrow${x.done ? ' is-done' : ''}${next ? ' is-next' : ''}" data-go="${esc(x.route)}" data-from="path:${esc(p.id)}"><span class="ln-lrow-n">${x.done ? UI_ICON.check : n}</span><span class="ln-lrow-t"><b>${esc(x.title)}</b><small><span class="ln-lrow-kind">${x.icon}${esc(x.kind)}</span> · ${esc(x.detail)}${next ? ' · el siguiente' : ''}</small></span><span class="ln-lrow-go" aria-hidden="true">›</span></button></li>`; }).join('')}</ol></section>`).join('')}</div>
+  </div>`;
+  const sc = host.closest('#workspace-learn'); if (sc) sc.scrollTop = 0;
+}
+function pathsTab() {
+  const st = loadProg();
+  const card = (p) => { const pr = pathProgress(p, st); return book({ go: `path:${p.id}`, color: p.color, icon: pathIcon(p), badge: 'Ruta', title: p.title, cat: `${p.stages.length} etapas`, meta: `${pr.t} pasos`, metaIcon: 'level', desc: p.sub, p: { n: pr.n, t: pr.t }, done: pr.n >= pr.t, cta: pr.n ? (pr.n >= pr.t ? 'Repasar' : 'Continuar') : 'Empezar la ruta' }); };
+  const started = PATHS.filter((p) => { const pr = pathProgress(p, st); return pr.n > 0 && pr.n < pr.t; });
+  return `${shelf('Tus rutas en curso', '', started.map(card))}
+    ${shelf('Elige tu ruta', 'Cursos, ejercicios y guías en orden, pensados para tu lugar en el equipo. Avanzas a tu ritmo y cada paso se marca solo.', PATHS.map(card))}`;
 }
 
 function startExercise(id, lvl) {
@@ -199,7 +246,16 @@ function coursesTab() {
   const vids = COURSES.filter((c) => c.kind === 'video' && c.id !== 'v-biblioteca'), texts = COURSES.filter((c) => c.kind === 'text');
   const cats = [...new Set(texts.map((c) => c.category))];
   const started = COURSES.filter((c) => { const n = courseProgress(c); return n > 0 && n < c.lessons.length; });
-  return `${shelf('Continuar aprendiendo', '', started.map(card))}
+  const chips = `<div class="ln-chips"><button type="button" class="ln-chip${!topic ? ' is-on' : ''}" data-topic="">Todos</button>${TOPICS.map((t) => `<button type="button" class="ln-chip${topic === t ? ' is-on' : ''}" data-topic="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  if (topic) {
+    const has = (id) => (COURSE_TOPICS[id] || []).includes(topic);
+    const paths = PATHS.filter((p) => p.stages.some((s) => s.steps.some((r) => { const [k, id] = r.split(':'); return (k === 'course' || k === 'icourse') && has(id); })));
+    return `${chips}
+      ${shelf(`Cursos de ${topic}`, '', [...ICOURSES.filter((c) => has(c.id)).map(icard), ...COURSES.filter((c) => c.id !== 'v-biblioteca' && has(c.id)).map(card)])}
+      ${shelf('Rutas con estos cursos', '', paths.map((p) => book({ go: `path:${p.id}`, color: p.color, icon: pathIcon(p), badge: 'Ruta', title: p.title, cat: 'Ruta de aprendizaje', desc: p.sub, cta: 'Ver la ruta' })))}`;
+  }
+  return `${chips}
+    ${shelf('Continuar aprendiendo', '', started.map(card))}
     ${shelf('Aprende a leer música', 'Cursos interactivos paso a paso: escuchas, respondes y practicas.', ICOURSES.map(icard))}
     ${shelf('Cursos en vídeo', 'Lecciones de YouTube seleccionadas, con repaso, reflexión y práctica.', vids.map(card))}
     ${cats.map((cat) => shelf(`${cat} · práctica`, '', texts.filter((c) => c.category === cat).map(card))).join('')}`;
@@ -224,7 +280,7 @@ function resourcesTab() {
     ${shelf('Herramientas', '', toolCards)}
     ${shelf('Libros y guías gratuitas', '', linkCards)}
     ${RES_CATEGORIES.map((cat) => shelf(cat, '', LIBRARY.filter((x) => x.category === cat).map((x) => book({ url: x.url, color: x.kind === 'playlist' ? '#dc2626' : x.kind === 'pdf' ? '#ea580c' : hueOf(x.title), icon: x.kind === 'playlist' ? PLAY_ICON : DOC_ICON, badge: KIND[x.kind] || 'Recurso', title: x.title, cat: KIND[x.kind] || 'Recurso', meta: x.author || '', metaIcon: 'book', desc: x.desc || '', cta: 'Abrir' })))).join('')}
-    ${chans.length ? `<section class="ln-section"><h3>Canales para seguir</h3><div class="ln-chips">${chans.map((c) => `<button type="button" class="ln-chip" data-url="https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}">▶ ${esc(c.name)}</button>`).join('')}</div></section>` : ''}`;
+    ${chans.length ? `<section class="ln-section"><h3>Canales para seguir</h3><div class="ln-chips">${chans.map((c) => `<button type="button" class="ln-chip" data-url="https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}">${UI_ICON.youtube}${esc(c.name)}</button>`).join('')}</div></section>` : ''}`;
 }
 
 function home() {
@@ -233,19 +289,27 @@ function home() {
   host.innerHTML = `<div class="ln-home">
     <aside class="ln-side">${hero()}</aside>
     <div class="ln-main">
-      <div class="ln-tabs" role="tablist">${[['exercises', 'Ejercicios'], ['courses', 'Cursos'], ['resources', 'Recursos']].map(([k, l]) => `<button type="button" role="tab" class="ln-tab${tab === k ? ' is-on' : ''}" data-tab="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>
-      <div class="ln-tabbody">${tab === 'courses' ? coursesTab() : tab === 'resources' ? resourcesTab() : exercisesTab()}</div>
+      <div class="ln-tabs" role="tablist">${[['paths', 'Rutas'], ['exercises', 'Ejercicios'], ['courses', 'Cursos'], ['resources', 'Recursos']].map(([k, l]) => `<button type="button" role="tab" class="ln-tab${tab === k ? ' is-on' : ''}" data-tab="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>
+      <div class="ln-tabbody">${tab === 'paths' ? pathsTab() : tab === 'courses' ? coursesTab() : tab === 'resources' ? resourcesTab() : exercisesTab()}</div>
     </div>
   </div>`;
   paintBoard();
 }
 
 function onClick(e) {
-  const t = e.target.closest('[data-go], [data-tab], [data-role], [data-url], [data-act]');
+  const t = e.target.closest('[data-go], [data-tab], [data-role], [data-topic], [data-url], [data-act]');
   if (!t || !host.contains(t)) return;
   // Las vistas abiertas (curso, ejercicio…) atienden sus propios botones.
   if (dispose && !t.dataset.go) return;
-  if (t.dataset.go) { e.preventDefault(); go(t.dataset.go); return; }
+  if (t.dataset.go) {
+    e.preventDefault();
+    const from = t.dataset.from;
+    // Al entrar a un paso desde una ruta, «volver» regresa a la ruta (go() limpia esto al ir a home o a otra ruta).
+    if (from) { pathReturn = from; setBackOverride(PATHS.find((p) => 'path:' + p.id === from)?.title || 'Ruta'); }
+    go(t.dataset.go);
+    return;
+  }
+  if (t.dataset.topic != null) { topic = t.dataset.topic; sv('livepads.learn.topic', topic); home(); return; }
   if (t.dataset.tab) { tab = t.dataset.tab; sv('livepads.learn.tab', tab); home(); return; }
   if (t.dataset.role != null) { role = t.dataset.role; sv('livepads.learn.role', role); home(); return; }
   if (t.dataset.url) { e.preventDefault(); open(t.dataset.url); return; }
@@ -266,5 +330,5 @@ export function mountLearn(el) {
 }
 export { renderMd };
 // Para las pruebas.
-export const _learnDebug = () => ({ tab, role, progress: loadProg(), open: !!dispose });
+export const _learnDebug = () => ({ tab, role, topic, pathReturn, progress: loadProg(), open: !!dispose });
 export const _learnGo = (r) => go(r);
