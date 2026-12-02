@@ -36,7 +36,7 @@ async function start() {
   running = true; paint();
   if (!ex.notes) { breathing(); return; }
   say('Cargando el piano…');
-  try { await piano.loadSamples(); } catch (_) {}
+  try { await piano.loadSamples('piano'); } catch (_) {}
   if (!running) return;
   const key = ov.querySelector('[data-ref="key"]').value.trim();
   const plan = buildPlan(ex.id, tonicPc(key), p.range, { steps: p.steps, speed: p.speed });
@@ -44,7 +44,7 @@ async function start() {
   for (const e of plan) {
     at(e.t * 1000, () => {
       if (e.chord) say(`Vuelta ${e.rep + 1} de ${reps}`, `${ex.how} · empieza en ${noteName(e.notes[0] + 12)}`);
-      for (const n of e.notes) piano.noteOn(n, e.chord ? 62 : 88);
+      for (const n of e.notes) piano.noteOn(n, e.chord ? 62 : 88, 'piano');
     });
     at((e.t + e.dur) * 1000, () => { for (const n of e.notes) piano.noteOff(n); });
   }
@@ -109,5 +109,5 @@ export function openWarmup(firstKey = '') {
   ov.querySelector('[data-ref="speed"]').addEventListener('change', (e) => savePrefs({ speed: Number(e.target.value) }));
   ov.querySelector('[data-ref="steps"]').addEventListener('change', (e) => savePrefs({ steps: Number(e.target.value) }));
   paint();
-  piano.loadSamples().catch(() => {});
+  piano.loadSamples('piano').catch(() => {});
 }

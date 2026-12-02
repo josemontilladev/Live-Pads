@@ -1,0 +1,4 @@
+Salamander Grand Piano V3 (Yamaha C5) por Alexander Holm.
+Licencia: Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Fuente: https://github.com/sfzinstruments/SalamanderGrandPiano
+LivePads usa 4 de sus 16 capas de velocidad, recortadas y convertidas a Opus.

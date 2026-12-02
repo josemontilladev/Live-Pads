@@ -1,5 +1,6 @@
-• Aprender estrena Rutas de aprendizaje: 9 recorridos por rol (Nuevo en el equipo, Cantante y coros, Guitarrista, Bajista, Baterista, Tecladista, Líder de alabanza, Sonido y Leer música). Cada ruta ordena cursos, ejercicios y guías en 3 etapas, marca sola lo que ya hiciste y te lleva al siguiente paso.
-• Cursos: filtro por tema (Voz, Guitarra, Bajo, Batería, Teclado, Teoría y oído, Sonido, Liderazgo y Adoración).
-• Al entrar a un curso o ejercicio desde una ruta, «volver» te devuelve a la ruta.
-• Iconos de línea en lugar de emojis en los botones de escuchar, cantar, empezar y en los logros; el teclado de los ejercicios cabe entero en pantallas bajas.
-• Arreglado: con el menú lateral cerrado se veía una sombra gris en el borde izquierdo de la ventana.
+• Piano con sonidos reales: piano de cola grabado con 4 capas de fuerza (suave suena oscuro, fuerte suena brillante), Rhodes, órganos, cuerdas, chelo, coro, pads, guitarra nylon y bajo. Los sostenidos aguantan la nota sin cortes y todos suenan a un volumen parejo.
+• Sonidos de adoración listos (Piano de adoración, Piano y cuerdas, Rhodes y pad, Pad ambiente, Órgano y coro…): hasta 4 instrumentos a la vez, cada uno con su volumen y su medidor. Guarda los tuyos en «Mis sonidos» y cámbialos con ‹ › o con Program Change desde el teclado.
+• Perillas de Reverb, Delay, Filtro, Release, Compresor, Graves, Medios y Agudos, y panel Efectos con gráficos: 5 salas con su cola, delay a tempo con sus ecos a la vista y tacto del teclado.
+• Piano y batería a la vez con tu teclado MIDI: los pads del controlador (canal 10) tocan el kit de Pads mientras las teclas tocan el piano; o usa la mano izquierda como batería.
+• Todo en una pantalla: al abrir el piano en Pads se acopla abajo y los drum pads y los pads de notas se reacomodan para verse grandes. Botón para dejarlo flotante si lo prefieres.
+• Tono (transporte) del piano, pedal de sustain y pitch bend; aviso si tu teclado manda siempre la misma fuerza.

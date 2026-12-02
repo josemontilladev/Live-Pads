@@ -9,6 +9,9 @@
 import * as engine from './engine.js';
 import * as piano from './pianoSampler.js';
 import { setStemsNoteHandler } from '../midi/midiBindings.js';
+import { toggleFxPopover, closePianoPopover } from '../ui/pianoFxPanel.js';
+
+const FX_ICON = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" width="14" height="14" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const WHITE_PC = new Set([0, 2, 4, 5, 7, 9, 11]);
@@ -79,7 +82,7 @@ export function mountPianoPanel(container, depsIn) {
         Piano
       </span>
       <select class="pk-inst" id="pk-inst" title="Instrumento" aria-label="Instrumento">
-        ${piano.INSTRUMENTS.map(i => `<option value="${i.id}">${i.name}</option>`).join('')}
+        ${piano.instrumentOptionsHtml()}
       </select>
       <div class="pk-octave">
         <button class="pk-oct-btn" id="pk-oct-down" type="button" title="Bajar octava" aria-label="Bajar octava">−</button>
@@ -90,7 +93,7 @@ export function mountPianoPanel(container, depsIn) {
         <span>VOL</span>
         <input type="range" id="pk-vol" min="0" max="100" value="90" class="stems-range stems-range--fill" aria-label="Volumen del piano">
       </label>
-      <button class="pk-reverb" id="pk-reverb" type="button" title="Reverb (más profundidad)" aria-pressed="false">Reverb</button>
+      <button class="pk-reverb" id="pk-fx" type="button" title="Reverb, delay, brillo y tacto del teclado (también se graban)" aria-haspopup="dialog" aria-expanded="false">${FX_ICON}<span>Efectos</span></button>
       <button class="pk-rec" id="pk-rec" type="button" title="Grabar la melodía en sincronía con el transporte">
         <span class="pk-rec-dot" aria-hidden="true"></span>
         <span class="pk-rec-label">Grabar</span>
@@ -112,22 +115,9 @@ export function mountPianoPanel(container, depsIn) {
   recBtn.onclick = () => recording ? stopRecording() : startRecording();
   const instSel = panelEl.querySelector('#pk-inst');
   instSel.value = piano.getInstrument();
-  instSel.onchange = (e) => piano.setInstrument(e.target.value);
-  // Toggle de reverb (más profundidad), recordado entre sesiones.
-  const reverbBtn = panelEl.querySelector('#pk-reverb');
-  let reverbOn = false;
-  try { reverbOn = localStorage.getItem('piano-reverb-deep') === '1'; } catch {}
-  const applyReverb = () => {
-    piano.setReverbDeep(reverbOn);
-    reverbBtn.classList.toggle('is-on', reverbOn);
-    reverbBtn.setAttribute('aria-pressed', reverbOn ? 'true' : 'false');
-  };
-  applyReverb();
-  reverbBtn.onclick = () => {
-    reverbOn = !reverbOn;
-    try { localStorage.setItem('piano-reverb-deep', reverbOn ? '1' : '0'); } catch {}
-    applyReverb();
-  };
+  instSel.onchange = (e) => { piano.setInstrument(e.target.value); e.target.blur(); };
+  const fxBtn = panelEl.querySelector('#pk-fx');
+  fxBtn.onclick = () => toggleFxPopover(fxBtn);
 
   wireMouse();
   wireComputerKeyboard();
@@ -267,7 +257,8 @@ function emitNote(note) {
 // Handler de notas MIDI (registrado mientras el panel está abierto).
 function handleMidiNote(type, midi, velocity) {
   if (type === 'sustain') { piano.setSustain(velocity >= 64); return; }
-  if (type === 'on') play(midi, velocity);
+  if (type === 'bend') { piano.setPitchBend(velocity); return; }
+  if (type === 'on') play(midi, piano.shapeVelocity(velocity));
   else release(midi);
 }
 
@@ -294,6 +285,7 @@ export async function openPiano() {
   if (isOpen) return;
   isOpen = true;
   panelEl.hidden = false;
+  if (deps.getBpm) piano.setTempoProvider(deps.getBpm);   // el delay sigue el tempo del proyecto
   setStemsNoteHandler(handleMidiNote);
   deps.onOpenChange?.(true);
   if (!piano.isLoaded()) {
@@ -308,6 +300,7 @@ export function closePiano() {
   isOpen = false;
   if (recording) stopRecording();
   setStemsNoteHandler(null);
+  closePianoPopover();
   piano.panic();
   heldKeys.clear();
   if (mouseHeldMidi != null) { highlight(mouseHeldMidi, false); mouseHeldMidi = null; }

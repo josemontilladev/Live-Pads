@@ -1,0 +1,4 @@
+FluidR3_GM (instrumento GM «electric_piano_2») por Frank Wen.
+Licencia: Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Fuente de los samples por nota: https://github.com/gleitz/midi-js-soundfonts
+LivePads los recorta, prepara el bucle de sostenido y los convierte a Opus.

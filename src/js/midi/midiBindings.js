@@ -37,8 +37,29 @@ export function setStemsNoteHandler(fn) { stemsNoteHandler = fn; }
 // pads/mapeos. null = piano cerrado.
 let padsNoteHandler = null;
 export function setPadsNoteHandler(fn) { padsNoteHandler = fn; }
+
+// Piano + batería a la vez: modo de reparto de las notas (drumSplitCore.js).
+const DRUM_ROUTE_KEY = 'livepads.piano.drums';
+let drumRoute = 'pads';
+try { const v = localStorage.getItem(DRUM_ROUTE_KEY); if (DRUM_ROUTES.some(r => r.id === v)) drumRoute = v; } catch (_) {}
+export function getDrumRoute() { return drumRoute; }
+export function setDrumRoute(id) {
+  if (!DRUM_ROUTES.some(r => r.id === id)) return;
+  drumRoute = id;
+  try { localStorage.setItem(DRUM_ROUTE_KEY, id); } catch (_) {}
+}
+let hitPad = () => {};   // lo fija bindMidiHandlers (necesita el engine)
+/** Kit de batería activo (el de la pantalla de Pads). */
+export function currentKit() { return KIT_BANKS[getKitBankIdx()] || null; }
+/** Toca el drum pad del kit activo que corresponde a una nota GM de batería. */
+export function hitGmDrum(gm, velocity) {
+  const pad = gmDrumPad(currentKit(), gm);
+  if (pad) hitPad(pad, velocity);
+  return !!pad;
+}
 import { servicePrevSong, serviceNextSong } from '../data/service.js';
 import { resolveDrumPad } from '../ui/drumGrid.js';
+import { DRUM_ROUTES, routeById, routeNote, splitToGm, gmDrumPad } from './drumSplitCore.js';
 import { extraButtonFor, clickExtraButton, extraButtonLabel } from './extraButtons.js';
 import {
   getKitBankIdx,
@@ -56,6 +77,13 @@ import {
  */
 export function bindMidiHandlers(deps) {
   const engine = deps.getEngine();
+
+  // Golpe de un drum pad: audio primero (sin latencia añadida) y luego el destello.
+  hitPad = (pad, vel) => {
+    if (!engine.playCustomDrum(pad.id, pad.id, vel)) engine.playDrum(pad.type, pad.id, vel);
+    const btn = q(`.drum-btn[data-drum="${pad.id}"]`);
+    if (btn) { btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 120); }
+  };
 
   // Guarantee the mapping survives an app close: the per-assignment async save
   // can be dropped if the window tears down right after mapping. A synchronous
@@ -155,7 +183,7 @@ export function bindMidiHandlers(deps) {
     if (savedInput) engine.setMidiInput?.(savedInput);
   } catch (_) {}
 
-  engine.initMIDI(msg => {
+  const onMidi = msg => {
     const [cmd, data1, data2] = msg.data;
     // Mensajes de sistema (reloj 0xF8, active sensing 0xFE…): no llevan nada que mapear.
     if (cmd >= 0xF0) return;
@@ -165,8 +193,13 @@ export function bindMidiHandlers(deps) {
     // Program Change (pedaleras y controladores de pie): un solo dato, siempre «pulsado».
     const isPC = cmd >= 192 && cmd <= 207;
 
+    // Pitch bend (0xE0): 14 bits, centro 8192 → -1..1. Solo lo usa el piano.
+    const isBend = cmd >= 224 && cmd <= 239;
+    const bendNorm = isBend ? ((data2 << 7 | data1) - 8192) / 8192 : 0;
+
     // Stems workspace owns its own (independent) MIDI map + handling.
     if (getMidiScope() === 'stems') {
+      if (isBend) { if (stemsNoteHandler) stemsNoteHandler('bend', 0, bendNorm); return; }
       // Piano activo: pedal de sustain (CC64) → al piano antes que el learn.
       if (isCC && data1 === 64 && stemsNoteHandler) {
         stemsNoteHandler('sustain', 64, data2);
@@ -189,14 +222,34 @@ export function bindMidiHandlers(deps) {
     // piano. Excepción: el control mapeado a "mostrar/ocultar piano" cae al flujo
     // de mapeo (así una nota/botón asignada para abrir el piano también lo cierra
     // estando abierto, en vez de tocar una nota).
+    // Con el piano abierto, la batería sigue sonando: según el modo elegido en el
+    // panel (drumSplitCore.js), los pads del controlador (canal 10), las notas
+    // asignadas a un drum pad y, si se quiere, la mano izquierda van a la batería.
     if (padsNoteHandler && !getIsMidiLearnMode()) {
+      if (isBend) { padsNoteHandler('bend', 0, bendNorm); return; }
+      // Program Change sin asignar (no es de una pedalera aprendida): cambia el
+      // sonido del piano, como en un teclado de escenario.
+      if (isPC && !getMapping(`pc_${data1}`, null)) { padsNoteHandler('program', data1, 0); return; }
       const mk = isCC ? `cc_${data1}` : `note_${data1}`;
-      const isToggle = (() => { const m = getMapping(mk, data1); return m && m.action === 'toggle_piano'; })();
+      const m = getMapping(mk, data1);
+      const isToggle = !!(m && m.action === 'toggle_piano');
       if (!isToggle) {
         if (isCC && data1 === 64) { padsNoteHandler('sustain', 64, data2); return; }
         if (isNoteOn || isNoteOff) {
-          padsNoteHandler((isNoteOn && data2 > 0) ? 'on' : 'off', data1, data2);
-          return;
+          const channel = cmd & 0x0f;
+          const on = isNoteOn && data2 > 0;
+          const dest = routeNote({ route: drumRoute, channel, note: data1, mapping: m });
+          if (dest === 'piano') { padsNoteHandler(on ? 'on' : 'off', data1, data2); return; }
+          if (!on) return;   // la batería no usa note off
+          // Nota asignada a algo con «Aprender MIDI» (drum pad u otra función de
+          // los pads del controlador): sigue el flujo normal de mapeos de abajo.
+          const ownMapping = m && (m.ch == null || m.ch === channel) && (m.action === 'drum' || channel === 9);
+          if (!ownMapping) {
+            const r = routeById(drumRoute);
+            const gm = channel === 9 ? data1 : splitToGm(data1, r.split || 0);
+            if (gm != null) hitGmDrum(gm, data2);
+            return;
+          }
         }
       }
     }
@@ -215,7 +268,9 @@ export function bindMidiHandlers(deps) {
         //  • one MIDI control = one function → addMapping overwrites whatever
         //    this key previously triggered.
         clearMidiMappingsForTarget(target);
-        addMapping(mapKey, target);
+        // Las notas guardan su canal: con el piano abierto, así se distingue un
+        // pad del controlador de una tecla con el mismo número de nota.
+        addMapping(mapKey, isNoteOn ? { ...target, ch: cmd & 0x0f } : target);
         q('#midi-learn-overlay').innerHTML = `✅ ¡Asignado y guardado! Selecciona otro control o sal.`;
         setMidiLearnTarget(null);
       }
@@ -245,14 +300,8 @@ export function bindMidiHandlers(deps) {
           if (!kit) return;
           // Resolve by slot (kit-agnostic) with legacy id/type fallback.
           const pad = resolveDrumPad(kit, mapping.id);
-          if (pad) {
-            // Audio FIRST (zero added latency), then the visual feedback.
-            // Con la fuerza del golpe (velocity) si es una nota.
-            const vel = isNoteOn ? data2 : undefined;
-            if (!engine.playCustomDrum(pad.id, pad.id, vel)) engine.playDrum(pad.type, pad.id, vel);
-            const btn = q(`.drum-btn[data-drum="${pad.id}"]`);
-            if (btn) { btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 120); }
-          }
+          // Con la fuerza del golpe (velocity) si es una nota.
+          if (pad) hitPad(pad, isNoteOn ? data2 : undefined);
         } else if (mapping.action === 'metro') {
           deps.toggleMetro();
         } else if (mapping.action === 'play_seq') {
@@ -303,7 +352,10 @@ export function bindMidiHandlers(deps) {
     // No hardcoded/default fallback: an unmapped MIDI control does NOTHING.
     // Only the user's explicit mappings ever trigger anything — no phantom
     // pads/drums from notes the controller happens to emit.
-  }, renderDevicePill);
+  };
+  engine.initMIDI(onMidi, renderDevicePill);
+  // Entrada MIDI simulada (pruebas y soporte): __lpMidiIn([0x99, 36, 100]).
+  window.__lpMidiIn = (bytes) => onMidi({ data: Uint8Array.from(bytes) });
 
   // Midi Learn click intercept — while learn-mode is on, the first click
   // on any mappable control marks it as the next target; the next MIDI

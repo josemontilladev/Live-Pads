@@ -4228,6 +4228,7 @@ function wirePiano(root) {
     onRecordStart: onPianoRecordStart,
     onRecordNote: onPianoRecordNote,
     onRecordStop: onPianoRecordStop,
+    getBpm: () => bpmFloat,
   });
   // El botón de piano vive en el topbar global (#btn-piano-pads); en Stems
   // dispara togglePiano() vía app.js. Acá solo queda el doble-clic del piano roll.
@@ -4316,7 +4317,7 @@ async function rebounceMidiTrack(id) {
   for (const n of notes) lengthSec = Math.max(lengthSec, n.startSec + n.durationSec);
   lengthSec += 0.3;
   const inst = trackInstrument.get(id) || 'piano';
-  let buffer = notes.length ? await renderEventsToBuffer(notesToEvents(notes), lengthSec, inst) : null;
+  let buffer = notes.length ? await renderEventsToBuffer(notesToEvents(notes), lengthSec, inst, { bpm: bpmFloat }) : null;
   if (!buffer) buffer = makeSilentBuffer(Math.max(1, lengthSec));
   engine.replaceTrackBuffer(id, buffer);
   const entry = trackRows.get(id);
