@@ -5,7 +5,8 @@
 // ranking del equipo.
 // ─────────────────────────────────────────────────────────────────────────
 
-import { exerciseById, makeRng, getLatinNames } from './exerciseBank.js';
+import { exerciseById, makeRng, getLatinNames, GROUPS } from './exerciseBank.js';
+import { topbarHtml, GROUP_ICON } from './learnUi.js';
 import { nextQuestion, createHistory, SESSION_LENGTH, sessionSummary } from './session.js';
 import { checkChoice, pianoTap, checkPiano, pianoFeedback, checkFret, scoreRhythmSpec, rhythmTimeline, createSingTracker, detectPitch, noteName, centsFromTarget, SING_TIMEOUT_MS } from './answerCheck.js';
 import { playEvents, playNote, stopAll, feedback, openMic, audioCtx, preload } from './learnAudio.js';
@@ -140,8 +141,9 @@ export function runExercise(host, exerciseId, { level = 1, onDone, onBack } = {}
   }
   function render() {
     if (disposed) return;
-    host.innerHTML = `<div class="ln-player">
-      <div class="ln-player-top"><button type="button" class="ln-back" data-act="back">← Salir</button><h2>${esc(ex.title)} · <small>${esc(ex.levelNames[level - 1] || 'Nivel ' + level)}</small></h2>${progressBar()}</div>
+    const g = GROUPS.find((x) => x.id === ex.group);
+    host.innerHTML = `<div class="ln-player" style="--c:${g ? g.color : 'var(--accent)'}">
+      ${topbarHtml({ color: g ? g.color : 'var(--accent)', icon: GROUP_ICON[ex.group] || GROUP_ICON.oido, badge: `Nivel ${level} · ${ex.levelNames[level - 1] || ''}`, title: esc(ex.title), back: { label: 'Salir', attrs: 'data-act="back"' }, right: `${progressBar()}<small class="ln-topbar-count">Pregunta ${Math.min(idx + 1, SESSION_LENGTH)} de ${SESSION_LENGTH}</small>` })}
       <div class="ln-stage">
         ${q.tag ? `<span class="ln-chip" style="pointer-events:none">${esc(q.tag)}</span>` : ''}
         <div class="ln-prompt">${esc(q.prompt)}</div>

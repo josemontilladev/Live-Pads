@@ -13,6 +13,7 @@ import { ICOURSES } from './data/icourses.js';
 import { HARMONIC_FIELD, chordsInKey, CHECKLISTS, CHECKLIST_DONE_MESSAGE, VERSE_GUIDE, verseOfWeek } from './data/guides.js';
 import { playEvents, stopAll, feedback, preload, audioCtx } from './learnAudio.js';
 import { staffSvg, rhythmSvg, tabSvg, keyboardHtml } from './notationView.js';
+import { heroHtml, topbarHtml, hueOf, icourseIcon, GROUP_ICON, VIDEO_ICON, TEXT_ICON, UI_ICON, ic } from './learnUi.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ld = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
@@ -129,7 +130,7 @@ export function openCourse(host, courseId, { lesson = null, go } = {}) {
     }).join('');
     const best = yt ? ld('livepads.learn.quiz.' + yt, null) : null;
     host.innerHTML = `<div class="ln-player">
-      <div class="ln-player-top"><button type="button" class="ln-back" data-act="back">← Cursos</button><h2>${esc(c.title)}</h2><span class="ln-hint">${courseProgress(c)} de ${c.lessons.length}</span></div>
+      ${topbarHtml({ color: hueOf(c.id), icon: c.kind === 'video' ? VIDEO_ICON : TEXT_ICON, badge: c.kind === 'video' ? 'Curso en vídeo' : 'Práctica', title: esc(c.title), back: { label: 'Cursos', attrs: 'data-act="back"' }, right: `<span class="ln-topbar-prog"><span><i style="width:${Math.round((courseProgress(c) / c.lessons.length) * 100)}%"></i></span>${courseProgress(c)} de ${c.lessons.length} lecciones</span>` })}
       <div class="ln-lesson"><nav class="ln-toc">${toc()}</nav>
       <article class="ln-doc">
         <h2>${esc(l.title)}</h2>
@@ -200,10 +201,19 @@ export function openICourse(host, courseId, { lessonId = null, go } = {}) {
   let lesson = null, step = 0, picked = null;
   function list() {
     const d = idoneSet();
-    host.innerHTML = `<div class="ln-player"><div class="ln-player-top"><button type="button" class="ln-back" data-act="back">← Cursos</button><h2>${esc(c.title)}</h2><span class="ln-hint">${icourseProgress(c).n} de ${icourseProgress(c).t}</span></div>
-      <p class="ln-hint" style="text-align:left">${esc(c.subtitle)}</p>
-      ${c.units.map((u) => `<section class="ln-section"><h3>${esc(u.title)}</h3><p class="ln-sub">${esc(u.desc)}</p><div class="ln-exlist">${u.lessons.map((l, li) => `<button type="button" class="ln-ex${d.has(l.id) ? ' is-done' : ''}" data-lid="${esc(l.id)}" style="--g:${d.has(l.id) ? 'var(--ln-ok)' : (c.color || 'var(--accent)')}"><span class="ln-ex-ic ln-ex-num">${d.has(l.id) ? '✓' : li + 1}</span><span class="ln-ex-txt"><b>${esc(l.title)}</b><small>${l.steps.length} pasos${d.has(l.id) ? ' · hecha' : ''}</small></span><span class="ln-ex-go" aria-hidden="true">›</span></button>`).join('')}</div></section>`).join('')}
+    const p = icourseProgress(c);
+    const nextL = all.find((l) => !d.has(l.id));
+    let n = 0;
+    host.innerHTML = `<div class="ln-detail">${heroHtml({
+        color: c.color || 'var(--accent)', icon: icourseIcon(c), badge: 'Curso interactivo', title: c.title, sub: c.subtitle,
+        chips: [{ icon: UI_ICON.book, text: `${p.t} lecciones` }, { icon: UI_ICON.layers, text: `${c.units.length} unidades` }, { icon: UI_ICON.clock, text: `${all.reduce((s, l) => s + l.steps.length, 0)} pasos` }],
+        back: { label: 'Cursos', attrs: 'data-act="back"' },
+        cta: nextL ? { label: p.n ? `Continuar: ${nextL.title}` : 'Empezar el curso', attrs: `data-lid="${esc(nextL.id)}"` } : null,
+        progress: { n: p.n, t: p.t, label: `${p.n} de ${p.t} lecciones hechas` },
+      })}
+      <div class="ln-units" style="--c:${c.color || 'var(--accent)'}">${c.units.map((u, ui) => `<section class="ln-unit"><header><span class="ln-unit-n">Unidad ${ui + 1}</span><h3>${esc(u.title)}</h3><p>${esc(u.desc)}</p></header><ol class="ln-unit-list">${u.lessons.map((l) => { n++; const done = d.has(l.id); return `<li><button type="button" class="ln-lrow${done ? ' is-done' : ''}${nextL && nextL.id === l.id ? ' is-next' : ''}" data-lid="${esc(l.id)}"><span class="ln-lrow-n">${done ? UI_ICON.check : n}</span><span class="ln-lrow-t"><b>${esc(l.title)}</b><small>${l.steps.length} pasos${done ? ' · hecha' : nextL && nextL.id === l.id ? ' · la siguiente' : ''}</small></span><span class="ln-lrow-go" aria-hidden="true">›</span></button></li>`; }).join('')}</ol></section>`).join('')}</div>
     </div>`;
+    const sc = host.closest('#workspace-learn'); if (sc) sc.scrollTop = 0;
   }
   function render() {
     if (!lesson) { list(); return; }
@@ -213,7 +223,7 @@ export function openICourse(host, courseId, { lessonId = null, go } = {}) {
     if (st.t === 'teach') body = `${st.title ? `<div class="ln-prompt">${esc(st.title)}</div>` : ''}<div class="ln-md" style="max-width:680px;white-space:pre-line">${esc(st.body)}</div>`;
     if (st.t === 'quiz') body = `<div class="ln-prompt">${esc(st.question)}</div><div class="ln-choices">${st.options.map((o, i) => `<button type="button" class="ln-choice${picked != null && i === st.answer ? ' is-ok' : ''}${picked != null && i === picked && picked !== st.answer ? ' is-bad' : ''}" data-opt="${i}" ${picked != null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>${picked != null ? `<div class="ln-feedback ${picked === st.answer ? 'is-ok' : 'is-bad'}">${esc(st.explain || '')}</div>` : ''}`;
     if (st.t === 'practice') body = `<div class="ln-prompt">${esc(st.label)}</div><p class="ln-hint">Una sesión corta del ejercicio para fijar lo aprendido.</p><div class="ln-actions"><button type="button" class="ln-listen" data-ex="${esc(st.exercise)}" data-lvl="${st.level || 1}">▶ Practicar</button></div>`;
-    host.innerHTML = `<div class="ln-player"><div class="ln-player-top"><button type="button" class="ln-back" data-act="lessons">← ${esc(c.title)}</button><h2>${esc(lesson.title)}</h2><div class="ln-progress">${lesson.steps.map((_, i) => `<span class="${i < step ? 'is-ok' : i === step ? 'is-now' : ''}"></span>`).join('')}</div></div>
+    host.innerHTML = `<div class="ln-player" style="--c:${c.color || 'var(--accent)'}">${topbarHtml({ color: c.color || 'var(--accent)', icon: icourseIcon(c), badge: c.title, title: esc(lesson.title), back: { label: c.title, attrs: 'data-act="lessons"' }, right: `<span class="ln-progress">${lesson.steps.map((_, i) => `<span class="${i < step ? 'is-ok' : i === step ? 'is-now' : ''}"></span>`).join('')}</span><small class="ln-topbar-count">Paso ${step + 1} de ${lesson.steps.length}</small>` })}
       <div class="ln-stage">${body}${st.visual ? `<div class="ln-visual">${visualHtml(st.visual)}</div>` : ''}${ev ? '<button type="button" class="ln-listen is-soft" data-act="play">🔊 Escuchar</button>' : ''}
         <div class="ln-actions"><button type="button" class="ln-btn" data-act="prev" ${step === 0 ? 'disabled' : ''}>← Atrás</button><button type="button" class="ln-btn ln-btn--primary" data-act="cont" ${st.t === 'quiz' && picked == null ? 'disabled' : ''}>${last ? 'Terminar lección' : 'Continuar'}</button></div>
       </div></div>`;
@@ -279,8 +289,9 @@ export function openGuide(host, guide, { go } = {}) {
   }
   const TITLES = { campo: 'Campo armónico', checklists: 'Listas de verificación', versiculos: 'Adoración en la Biblia' };
   function render() {
-    host.innerHTML = `<div class="ln-player"><div class="ln-player-top"><button type="button" class="ln-back" data-act="back">← Recursos</button><h2>${esc(TITLES[guide] || 'Guía')}</h2></div>
-      <div class="ln-section">${guide === 'campo' ? field() : guide === 'checklists' ? checklists() : verses()}</div></div>`;
+    const GH = { campo: ['#7c3aed', GROUP_ICON.acordes, 'Los 7 acordes de cada tono y las progresiones más usadas, para escucharlas.'], checklists: ['#16a34a', ic('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'), 'Antes del ensayo, del domingo y del sonido: que no se olvide nada.'], versiculos: ['#ca8a04', UI_ICON.book, 'Versículos para el corazón del adorador, con su aplicación.'] }[guide] || ['#7c3aed', UI_ICON.book, ''];
+    host.innerHTML = `<div class="ln-detail">${heroHtml({ color: GH[0], icon: GH[1], badge: 'Guía interactiva', title: TITLES[guide] || 'Guía', sub: GH[2], back: { label: 'Recursos', attrs: 'data-act="back"' } })}
+      <div class="ln-section ln-guide-body">${guide === 'campo' ? field() : guide === 'checklists' ? checklists() : verses()}</div></div>`;
   }
   function onClick(e) {
     const t = e.target.closest('[data-act], [data-key], [data-chord], [data-prog], [data-reset]');

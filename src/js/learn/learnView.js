@@ -19,6 +19,7 @@ import { runExercise } from './learnExercise.js';
 import { openCourse, openICourse, openGuide, courseProgress, icourseProgress, renderMd } from './learnCourse.js';
 import { pushXp, xpBoard } from './learnCloud.js';
 import { getUser, onAuthChange } from '../cloud/supabase.js';
+import { ic, DOC_ICON, PLAY_ICON, GROUP_ICON, UI_ICON, hueOf, icourseIcon, heroHtml } from './learnUi.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ld = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } };
@@ -26,20 +27,6 @@ const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 const open = (url) => { try { window.electronAPI?.openExternal ? window.electronAPI.openExternal(url) : window.open(url, '_blank'); } catch (_) {} };
 
 // Iconos de cada tema (trazo, como los de la app).
-const ic = (p) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const DOC_ICON = ic('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>');
-const PLAY_ICON = ic('<path d="M8 5v14l11-7z"/>');
-const GROUP_ICON = {
-  oido: ic('<path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/>'),
-  acordes: ic('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
-  melodia: ic('<path d="M3 17c3-6 5-6 8-2s5 4 10-4"/>'),
-  ritmo: ic('<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v6c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M7 3.5l3 3.8M17 3.5l-3 3.8"/>'),
-  lectura: ic('<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/><circle cx="9" cy="14" r="2" fill="currentColor"/><path d="M11 14V5"/>'),
-  instrumentos: ic('<path d="M19.5 2.5l2 2-3.2 3.2-2-2z"/><path d="M16.3 7.7l-4.2 4.2"/><path d="M11.4 8.9c-1.6-.5-3.6 0-4.9 1.3-.8.8-1 1.8-.8 2.6-1.4.2-2.6.9-3.3 2-1.2 2 0 4.7 2.4 5.7 2 .9 4.3.4 5.3-1.4.4-.7.6-1.5.5-2.3.9.2 1.8 0 2.6-.8 1.3-1.3 1.8-3.3 1.3-4.9"/>'),
-  voz: ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
-  sonido: ic('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),
-};
-
 let root = null, host = null, dispose = null;
 let tab = ld('livepads.learn.tab', 'exercises');
 let role = ld('livepads.learn.role', '');
@@ -95,12 +82,31 @@ function startExercise(id, lvl) {
 }
 function levelPicker(ex) {
   const st = loadProg();
-  host.innerHTML = `<div class="ln-player"><div class="ln-player-top"><button type="button" class="ln-back" data-go="home">← Ejercicios</button><h2>${esc(ex.title)}</h2></div>
-    <p class="ln-hint" style="text-align:left">${esc(ex.subtitle)}${ex.listens ? ' · con audífonos se escucha mejor' : ''}</p>
-    <div class="ln-grid">${ex.levelNames.map((n, i) => {
-      const l = i + 1, open = P.isUnlocked(st, ex.id, l), b = P.best(st, ex.id, l), stars = starsFor(b);
-      return `<button type="button" class="ln-card" data-go="ex:${ex.id}:${l}" ${open ? '' : 'disabled style="opacity:.45;cursor:default"'}><span class="ln-hint" style="text-align:left">Nivel ${l}</span><b>${esc(n)}</b><span class="ln-stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span><small>${open ? (b ? `Tu mejor: ${b} de ${SESSION_LENGTH}` : 'Sin jugar') : `🔒 Acierta ${UNLOCK_SCORE} de ${SESSION_LENGTH} en el nivel ${l - 1}`}</small></button>`;
-    }).join('')}</div></div>`;
+  const g = GROUPS.find((x) => x.id === ex.group);
+  const color = g ? g.color : 'var(--accent)';
+  let cur = 1; for (let l = 1; l <= ex.levels; l++) if (P.isUnlocked(st, ex.id, l)) cur = l;
+  const bests = ex.levelNames.map((_, i) => P.best(st, ex.id, i + 1));
+  const played = P.exPlays(st, ex.id);
+  const passed = bests.filter((b) => b >= UNLOCK_SCORE).length;
+  host.innerHTML = `<div class="ln-detail">${heroHtml({
+      color, icon: GROUP_ICON[ex.group] || GROUP_ICON.oido, badge: 'Ejercicio · ' + (g ? g.title : ''), title: ex.title,
+      sub: ex.subtitle + (ex.listens ? ' · con audífonos se escucha mejor' : ''),
+      chips: [{ icon: UI_ICON.levels, text: `${ex.levels} niveles` }, { icon: UI_ICON.clock, text: `${SESSION_LENGTH} preguntas · ~5 min` }, ...(ex.listens ? [{ icon: UI_ICON.headphones, text: 'Con audífonos' }] : []), ...(played ? [{ icon: UI_ICON.trophy, text: `Tu mejor: ${Math.max(...bests)} de ${SESSION_LENGTH}` }] : [])],
+      back: { label: 'Ejercicios', attrs: 'data-go="home"' },
+      cta: { label: played ? `Seguir con el nivel ${cur}` : 'Empezar nivel 1', attrs: `data-go="ex:${ex.id}:${cur}"` },
+      progress: { n: passed, t: ex.levels, label: `${passed} de ${ex.levels} niveles superados` },
+    })}
+    <section class="ln-section"><h3>Niveles</h3><p class="ln-sub">Acierta ${UNLOCK_SCORE} de ${SESSION_LENGTH} para abrir el siguiente.</p>
+      <div class="ln-levels" style="--c:${color}">${ex.levelNames.map((n, i) => {
+        const l = i + 1, open = P.isUnlocked(st, ex.id, l), b = bests[i], stars = starsFor(b), done = b >= UNLOCK_SCORE;
+        return `<button type="button" class="ln-level${open ? '' : ' is-locked'}${done ? ' is-done' : ''}${l === cur && open ? ' is-now' : ''}" data-go="ex:${ex.id}:${l}" ${open ? '' : 'disabled'}>
+          <span class="ln-level-n">${open ? (done ? UI_ICON.check : l) : UI_ICON.lock}</span>
+          <span class="ln-level-txt"><small>Nivel ${l}</small><b>${esc(n)}</b></span>
+          <span class="ln-level-stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></span>
+          <span class="ln-level-st">${open ? (b ? `Tu mejor: ${b} de ${SESSION_LENGTH}` : 'Sin jugar') : `Acierta ${UNLOCK_SCORE} de ${SESSION_LENGTH} en el nivel ${l - 1}`}</span>
+        </button>`;
+      }).join('')}</div></section></div>`;
+  const sc = host.closest('#workspace-learn'); if (sc) sc.scrollTop = 0;
 }
 
 // ── Inicio (pestañas) ─────────────────────────────────────────────────────
@@ -116,10 +122,10 @@ function hero() {
       <div class="ln-me-txt"><h2>Aprender</h2><p>${today >= P.DAILY_GOAL_XP ? '¡Meta del día cumplida! Sigue si quieres.' : 'Una sesión de 10 preguntas son unos 5 minutos.'}</p></div>
     </div>
     <div class="ln-stats">
-      <div class="ln-stat"><span class="ln-stat-ic" aria-hidden="true">🔥</span><span><b>${P.streak(st)}</b><small>días seguidos</small></span></div>
-      <div class="ln-stat"><span class="ln-stat-ic" aria-hidden="true">🎖️</span><span><b style="color:${rank.color}">${esc(rank.name)}</b><small>${next ? `${next.minXp - xp} XP para ${esc(next.name)}` : 'rango máximo'}</small></span></div>
-      <div class="ln-stat"><span class="ln-stat-ic" aria-hidden="true">⭐</span><span><b>${xp}</b><small>XP en total</small></span></div>
-      <div class="ln-stat" title="${esc(ach.map((a) => a.title).join(' · '))}"><span class="ln-stat-ic" aria-hidden="true">🏆</span><span><b>${ach.length}</b><small>de ${P.ACHIEVEMENTS.length} logros</small></span></div>
+      <div class="ln-stat"><span class="ln-stat-ic" style="--ic:#f97316" aria-hidden="true">${SI.flame}</span><span><b>${P.streak(st)}</b><small>días seguidos</small></span></div>
+      <div class="ln-stat"><span class="ln-stat-ic" style="--ic:${rank.color}" aria-hidden="true">${SI.medal}</span><span><b style="color:${rank.color}">${esc(rank.name)}</b><small>${next ? `${next.minXp - xp} XP para ${esc(next.name)}` : 'rango máximo'}</small></span></div>
+      <div class="ln-stat"><span class="ln-stat-ic" style="--ic:#eab308" aria-hidden="true">${SI.star}</span><span><b>${xp}</b><small>XP en total</small></span></div>
+      <div class="ln-stat" title="${esc(ach.map((a) => a.title).join(' · '))}"><span class="ln-stat-ic" style="--ic:#f59e0b" aria-hidden="true">${SI.trophy}</span><span><b>${ach.length}</b><small>de ${P.ACHIEVEMENTS.length} logros</small></span></div>
     </div>
     <div class="ln-goal" aria-hidden="true"><i style="width:${goal}%"></i></div>
   </div>
@@ -133,14 +139,19 @@ async function paintBoard() {
   if (!r.ok) { el.innerHTML = r.reason === 'login' ? '<section class="ln-section"><h3>Equipo esta semana</h3><p class="ln-hint" style="text-align:left;margin:0">Inicia sesión para ver el ranking semanal de tu equipo (el mismo que en GI App).</p></section>' : ''; el.hidden = !el.innerHTML; return; }
   const top = r.entries.filter((e) => e.weekXp > 0 || e.me).slice(0, 8);
   el.hidden = !top.length;
-  el.innerHTML = top.length ? `<section class="ln-section"><h3>Equipo esta semana</h3><div class="ln-rank">${top.map((e, i) => `<div class="ln-rank-row${e.me ? ' is-me' : ''}"><b>${i + 1}</b><span>${esc(e.name)}${e.me ? ' (tú)' : ''}</span><small>🔥 ${e.streak}</small><b>${e.weekXp} XP</b></div>`).join('')}</div></section>` : '';
+  el.innerHTML = top.length ? `<section class="ln-section"><h3>Equipo esta semana</h3><div class="ln-rank">${top.map((e, i) => `<div class="ln-rank-row${e.me ? ' is-me' : ''}"><b>${i + 1}</b><span>${esc(e.name)}${e.me ? ' (tú)' : ''}</span><small class="ln-rank-streak">${SI.flame}${e.streak}</small><b>${e.weekXp} XP</b></div>`).join('')}</div></section>` : '';
 }
 
+// Iconos de línea para las cifras (en vez de emojis).
+const SI = {
+  flame: ic('<path d="M12 22c4.4 0 7-2.9 7-6.9 0-4.1-3-6.6-4.5-9.1-.5 2.3-1.7 3.6-3 4.3C11.6 7.6 10.6 4.6 8 2c.3 3.6-3 6.3-3 10.6C5 18.6 7.6 22 12 22z"/><path d="M12 22c-1.7 0-3-1.3-3-3.2 0-1.8 1.4-2.8 2.2-4.3.7 1.4 3.8 2.3 3.8 4.4 0 1.8-1.3 3.1-3 3.1z"/>'),
+  medal: ic('<circle cx="12" cy="14" r="6"/><path d="M8.5 9 6 2h4l2 5M15.5 9 18 2h-4l-2 5"/><path d="m12 11 1 2h2l-1.6 1.3.6 2.2-2-1.3-2 1.3.6-2.2L9 13h2z"/>'),
+  star: ic('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+  trophy: ic('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
+};
 // ── Fichas de librería (portada + datos + botón), como un catálogo de cursos ──
 // La portada se dibuja aquí (degradado del color del tema, icono grande y título):
 // no hay imágenes que descargar y funciona sin conexión.
-const PALETTE = ['#7c3aed', '#2563eb', '#db2777', '#ea580c', '#0891b2', '#16a34a', '#ca8a04', '#dc2626', '#4f46e5', '#0d9488'];
-const hueOf = (id) => PALETTE[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PALETTE.length];
 const MI = {
   clock: ic('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>'),
   book: ic('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/>'),
@@ -183,7 +194,7 @@ function exercisesTab() {
 
 function coursesTab() {
   const VID = ic('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>'), TXT = ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>');
-  const icard = (c) => { const p = icourseProgress(c); return book({ go: `icourse:${c.id}`, color: c.color, icon: /rítm|ritm/i.test(c.title) ? GROUP_ICON.ritmo : /tablat/i.test(c.title) ? GROUP_ICON.instrumentos : /cifrad|caged/i.test(c.title) ? GROUP_ICON.acordes : GROUP_ICON.lectura, badge: 'Curso interactivo', title: c.title, cat: 'Lectura musical', meta: `${p.t} lecciones`, metaIcon: 'book', desc: c.subtitle, p, done: p.t && p.n >= p.t, cta: p.n ? (p.n >= p.t ? 'Repasar' : 'Continuar') : 'Acceder al curso' }); };
+  const icard = (c) => { const p = icourseProgress(c); return book({ go: `icourse:${c.id}`, color: c.color, icon: icourseIcon(c), badge: 'Curso interactivo', title: c.title, cat: 'Lectura musical', meta: `${p.t} lecciones`, metaIcon: 'book', desc: c.subtitle, p, done: p.t && p.n >= p.t, cta: p.n ? (p.n >= p.t ? 'Repasar' : 'Continuar') : 'Acceder al curso' }); };
   const card = (c) => { const n = courseProgress(c), t = c.lessons.length; return book({ go: `course:${c.id}`, color: hueOf(c.id), icon: c.kind === 'video' ? VID : TXT, badge: c.kind === 'video' ? 'Curso en vídeo' : 'Práctica', title: c.title, cat: c.category || (c.kind === 'video' ? 'Vídeo' : 'Práctica'), meta: `${t} lecciones${c.level ? ' · ' + c.level : ''}`, metaIcon: 'book', desc: c.description, p: { n, t }, done: t && n >= t, cta: n ? (n >= t ? 'Repasar' : 'Continuar') : 'Acceder al curso' }); };
   const vids = COURSES.filter((c) => c.kind === 'video' && c.id !== 'v-biblioteca'), texts = COURSES.filter((c) => c.kind === 'text');
   const cats = [...new Set(texts.map((c) => c.category))];

@@ -154,15 +154,42 @@ function diagramsHtml(bi) {
   now = now || nx[0];
   const next = nx.find((x) => x !== now) || '';
   const ci = capoInfo();
-  const one = (name, cls) => `<div class="gb-diag ${cls}" data-chord="${esc(name)}"><b>${esc(ci.capo ? shapeName(name, ci) : name)}</b><div class="gb-svg" data-diag="${esc(ci.capo ? shapeName(name, ci) : name)}"></div>${ci.capo ? `<small>suena ${esc(name)}</small>` : ''}</div>`;
+  const one = (name, cls) => { const nm = ci.capo ? shapeName(name, ci) : name; const svg = diagCache.get(nm); return `<div class="gb-diag ${cls}" data-chord="${esc(name)}"><b>${esc(nm)}</b><div class="gb-svg"${svg == null ? ` data-diag="${esc(nm)}"` : ''}>${svg || ''}</div>${ci.capo ? `<small>suena ${esc(name)}</small>` : ''}</div>`; };
   return (now ? one(now, 'is-now') : '') + (next ? one(next, 'is-next') : '');
 }
+// Diagramas ya dibujados (por nombre): al cambiar de compás aparecen al instante, sin hueco.
+const diagCache = new Map();
+let diagLib = null;
 async function fillDiagrams() {
   const els = panel ? [...panel.querySelectorAll('.gb-svg[data-diag]')] : [];
   if (!els.length) return;
-  const D = await import('../ui/chordDiagram.js');
-  const db = await D.loadDb();
-  for (const el of els) { const sh = D.guitarShape(el.dataset.diag, db); el.innerHTML = sh ? D.guitarSvg(sh) : '<span class="gb-nodiag">sin diagrama</span>'; el.removeAttribute('data-diag'); }
+  if (!diagLib) { const D = await import('../ui/chordDiagram.js'); diagLib = { D, db: await D.loadDb() }; }
+  const { D, db } = diagLib;
+  for (const el of els) {
+    const nm = el.dataset.diag;
+    if (!diagCache.has(nm)) { const sh = D.guitarShape(nm, db); diagCache.set(nm, sh ? D.guitarSvg(sh) : '<span class="gb-nodiag">sin diagrama</span>'); }
+    el.innerHTML = diagCache.get(nm); el.removeAttribute('data-diag');
+  }
+}
+// Pone el HTML nuevo tocando solo lo que cambió (sin reconstruir el panel en cada compás:
+// así no parpadea al cambiar de acorde).
+function patchNode(a, b) {
+  if (a.isEqualNode(b)) return;
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || a.childNodes.length !== b.childNodes.length) { a.replaceWith(b); return; }
+  if (a.nodeType === 3) { a.textContent = b.textContent; return; }
+  if (a.nodeType !== 1) { a.replaceWith(b); return; }
+  for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+  for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  const bc = [...b.childNodes];
+  [...a.childNodes].forEach((c, i) => patchNode(c, bc[i]));
+}
+function patchHtml(el, html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const next = tpl.content;
+  if (el.childNodes.length !== next.childNodes.length) { el.replaceChildren(...next.childNodes); return; }
+  const nc = [...next.childNodes];
+  [...el.childNodes].forEach((c, i) => patchNode(c, nc[i]));
 }
 function nextBarsHtml(bi) {
   let h = '';
@@ -215,7 +242,7 @@ function render(full) {
   html += `<div class="gb-bars">${barHtml(bi, view, true)}${barHtml(bi + 1, view, false)}</div>`;
   if (view === 'guitar') html += `<div class="gb-lower"><div class="gb-diags">${diagramsHtml(bi)}</div><div class="gb-next"><span class="gb-next-t">Siguientes compases</span><div class="gb-nbs">${nextBarsHtml(bi)}</div></div></div>`;
   else if (bassTabReady()) html += `<div class="gb-lower gb-lower--bass"><span class="gb-hint">Clic en una casilla para escribir o corregir el traste · Supr la borra.</span><button type="button" class="gb-btn" data-act="bass-redo">Volver a sacar el bajo</button></div>`;
-  body.innerHTML = html;
+  patchHtml(body, html);
   lastBar = bi;
   fillDiagrams();
   paintSection(t);
