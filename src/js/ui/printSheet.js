@@ -43,9 +43,9 @@ const CSS = `
   .cn-num { display: none; }
   body.nums .cn-num { display: inline; }
   body.nums .cn-name { display: none; }
-  .church { color: #8a5d00; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .church { color: #8a5d00; font-size: 11px; font-weight: 800; letter-spacing: .01em; }
   table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
-  th { text-align: left; color: #777; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 6px 4px; border-bottom: 1px solid #ccc; }
+  th { text-align: left; color: #777; font-size: 10.5px; letter-spacing: .01em; padding: 6px 4px; border-bottom: 1px solid #ccc; }
   td { padding: 8px 4px; border-bottom: 1px solid #eee; }
   td.key { color: #8a5d00; font-weight: 800; }
   .foot { margin-top: 18px; color: #999; font-size: 10px; }

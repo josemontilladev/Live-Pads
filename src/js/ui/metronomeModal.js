@@ -283,7 +283,7 @@ export function openMetronomeModal() {
       </div>
       <div class="mtm-bpm-slider-row">
         <input type="range" class="mtm-bpm-slider" min="30" max="300" value="${bpm}" aria-label="BPM">
-        <button class="mtm-tap" type="button">TAP</button>
+        <button class="mtm-tap" type="button">Tap</button>
       </div>
 
       <svg class="mtm-radial" viewBox="0 0 200 200" role="img" aria-label="Compás (toca un segmento: normal · acento · silencio)"></svg>

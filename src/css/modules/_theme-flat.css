@@ -741,7 +741,7 @@
 :root[data-theme="console"] :is(.card-more-menu, .gi-filter-menu, .stems-context-menu, .sw-pill-menu, [role="menu"]) :is(button, .menu-item, .card-more-item):hover { background: rgba(255, 255, 255, 0.12) !important; }
 :root[data-theme="console"] :is(.cmm-hint, .cmm-sep--label, .cmm-chips-title) { color: rgba(255, 255, 255, 0.78) !important; }
 :root[data-theme="console"] .cmm-chip { border-color: rgba(255, 255, 255, 0.3) !important; }
-:root[data-theme="console"] option { background: #0B1730; color: #fff; }
+
 
 :root[data-theme="console"] #workspace-learn {
   --ln-dim: rgba(255, 255, 255, 0.84);

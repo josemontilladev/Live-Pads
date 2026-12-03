@@ -52,11 +52,11 @@ export async function openBatchUpload(targets, { onDone, lib: libOverride = null
   ov.innerHTML = `
     <div class="vn-box bu-box" role="dialog" aria-modal="true" aria-label="Subir por lotes a la Biblioteca de stems">
       <div class="vn-head"><b>Subir por lotes a la Biblioteca de stems</b>
-        <span>Revisa lo que se dedujo de cada multitrack (lo dudoso sale en ámbar) y elige GRATIS o PRO. Los WAV se comprimen a MP3 al subir.</span></div>
+        <span>Revisa lo que se dedujo de cada multitrack (lo dudoso sale en ámbar) y elige Gratis o Pro. Los WAV se comprimen a MP3 al subir.</span></div>
       <div class="bu-tools">
         <span class="bu-sum" data-ref="sum"></span>
         <span class="bu-bulk">Todos:
-          <button type="button" class="mtl-link" data-act="all-free">GRATIS</button>
+          <button type="button" class="mtl-link" data-act="all-free">Gratis</button>
           <button type="button" class="mtl-link" data-act="all-pro">PRO</button></span>
         <label class="bu-pub"><input type="checkbox" class="mo-switch" data-ref="publish"> Publicar al terminar</label>
       </div>
@@ -91,7 +91,7 @@ export async function openBatchUpload(targets, { onDone, lib: libOverride = null
       <td><input class="bu-in bu-num" data-f="bpm" value="${esc(v.bpm || '')}" inputmode="decimal" maxlength="6" aria-label="BPM"></td>
       <td><select class="bu-in" data-f="key" aria-label="Tono">${keyOpts(v.key)}</select></td>
       <td><div class="ui-seg bu-tier" role="group" aria-label="Marca">
-        <button type="button" class="ui-seg-btn${v.tier === 'free' ? ' is-on' : ''}" data-tier="free">GRATIS</button>
+        <button type="button" class="ui-seg-btn${v.tier === 'free' ? ' is-on' : ''}" data-tier="free">Gratis</button>
         <button type="button" class="ui-seg-btn${v.tier === 'pro' ? ' is-on' : ''}" data-tier="pro">PRO</button></div></td>
       <td class="bu-files" data-ref="files">${fmt(it.size)}</td>
       <td><button type="button" class="ui-close ui-close--sm bu-rm" data-act="rm" title="Quitar de la lista" aria-label="Quitar">×</button></td>
@@ -125,7 +125,7 @@ export async function openBatchUpload(targets, { onDone, lib: libOverride = null
     const ready = todo.filter((x) => x.state === 'ready' && !x.blocked);
     const est = todo.reduce((t, x) => t + (x.files.length ? estimateCloudBytes(x.files) : x.size * 0.14), 0);
     const pro = todo.filter((x) => resolveItem(x).tier === 'pro').length;
-    $('[data-ref="sum"]').textContent = `${todo.length} ${todo.length === 1 ? 'pack' : 'packs'} · ${pro} PRO · ${todo.length - pro} GRATIS · ~${fmt(est)} en la nube`;
+    $('[data-ref="sum"]').textContent = `${todo.length} ${todo.length === 1 ? 'pack' : 'packs'} · ${pro} Pro · ${todo.length - pro} gratis · ~${fmt(est)} en la nube`;
     const go = $('[data-act="go"]');
     go.disabled = S.uploading ? false : !ready.length;
     go.textContent = S.uploading ? 'Detener' : `Subir ${ready.length} ${ready.length === 1 ? 'pack' : 'packs'}`;

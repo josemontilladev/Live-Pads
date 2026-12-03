@@ -70,7 +70,7 @@
   flex: 1; display: flex; flex-direction: column; gap: 2px; align-items: center;
   background: var(--glass); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
 }
-.chd-stats span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.chd-stats span { font-size: 11px; color: var(--text-muted); letter-spacing: .01em; }
 .chd-stats b { font-size: 18px; font-weight: 600; }
 .chd-shift-ctl { display: inline-flex; align-items: center; gap: 10px; text-transform: none !important; letter-spacing: 0 !important; }
 .chd-shift-ctl button {

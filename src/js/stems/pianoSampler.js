@@ -13,7 +13,7 @@
 
 import * as engine from './engine.js';
 import { buildFxChain, loadFx, saveFx, normalizeFx, fxTail, DEFAULT_FX } from './pianoFx.js';
-import { INSTRUMENTS, MAX_LAYERS, SOUND_PRESETS, normalizeLayers, loadRig, saveRig } from './pianoRig.js';
+import { INSTRUMENTS, MAX_LAYERS, SOUND_PRESETS, normalizeLayers, layerOpts, loadRig, saveRig } from './pianoRig.js';
 export { INSTRUMENTS };
 
 // Bancos. `manifest` = carpeta con bank.json (formato nuevo: capas y bucles);
@@ -409,7 +409,21 @@ function makeRigVoice(ctx, midi, velocity, when, cents) {
   const parts = [];
   rig.layers.forEach((l, i) => {
     if (!l.on || l.vol <= 0 || !layerBus[i]) return;
-    const v = makeVoice(ctx, midi, velocity, layerBus[i].gain, when, l.inst, cents, fxState.release);
+    const o = layerOpts(l);
+    if (midi < o.lo || midi > o.hi) return;                 // fuera de su zona (división)
+    const m = Math.max(0, Math.min(127, midi + 12 * o.oct));
+    // Fuerza: 1 = sigue al teclado; menos = más pareja (pads de fondo).
+    const vel = o.vel >= 1 ? velocity : Math.max(1, Math.min(127, Math.round(84 + (velocity - 84) * o.vel)));
+    let dest = layerBus[i].gain;
+    if (o.pan) { const p = ctx.createStereoPanner(); p.pan.value = o.pan; p.connect(dest); dest = p; }
+    if (o.atk > 0) {
+      // Entrada lenta: la capa crece detrás sin tapar el ataque de las demás.
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(1, when + o.atk);
+      g.connect(dest); dest = g;
+    }
+    const v = makeVoice(ctx, m, vel, dest, when, l.inst, cents, fxState.release * o.rel);
     if (v) parts.push(v);
   });
   if (!parts.length) return null;

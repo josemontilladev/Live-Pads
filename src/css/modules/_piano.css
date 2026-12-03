@@ -421,6 +421,13 @@
 .pk-layer-inst { width: 100%; min-width: 0; }
 .pk-layer-fader { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pk-layer-fader .stems-range { width: 100%; }
+/* Bajo el fader: medidor y, si la capa tiene carácter propio, «8va ↓ · entra lenta». */
+.pk-layer-sub { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pk-layer-sub .pk-meter { flex: 1 1 auto; min-width: 30px; }
+.pk-layer-trait {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10px; line-height: 1; font-weight: 500; color: var(--text-muted);
+}
 .pk-meter {
   display: block; height: 3px; border-radius: 2px; overflow: hidden;
   background: color-mix(in srgb, var(--text) 10%, transparent);
@@ -665,3 +672,15 @@ body.pads-piano-docked #bank-section .bank-row:last-child .bank-label { white-sp
   padding: 8px;
 }
 #pads-piano.is-docked.rig-float .pk-rig { border: 0; background: none; padding: 2px 4px; }
+
+/* Selector de sonidos: nombre y una línea con su carácter. */
+.pk-sopt { display: flex; flex-direction: column; gap: 2px; min-width: 0; white-space: normal; }
+.pk-sopt b { font-weight: inherit; }
+.pk-sopt small { font-size: 11.5px; font-weight: 400; line-height: 1.3; color: var(--text-muted); max-width: 320px; }
+:root[data-theme-style="flat"] .pk-sopt small { color: rgba(255, 255, 255, .6); }
+select:has(.pk-sopt)::picker(select) { max-height: min(70vh, 520px); }
+/* El botón del selector muestra solo el nombre del sonido elegido. */
+.pk-sound-sel > .pk-sound-btn { all: unset; display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pk-sound-sel selectedcontent { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-sound-sel selectedcontent .pk-sopt { display: inline; }
+.pk-sound-sel selectedcontent .pk-sopt small { display: none; }

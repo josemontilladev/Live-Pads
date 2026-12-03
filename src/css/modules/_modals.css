@@ -521,7 +521,7 @@
 /* Estilos de las opciones del select de secciones — antes eran inline
    en cada <option> con color/background hardcodeados. Aquí salen del
    tema y el placeholder ("+ SECCIÓN") es atenuado. */
-.lyrics-section-select option { background: var(--bg-card); color: var(--text); }
+
 .lyrics-section-select option.opt-placeholder { color: var(--text-muted); }
 
 /* Cuerpo del modal de editor (ocupa el espacio entre header y footer) */
@@ -792,8 +792,7 @@
   color: var(--on-accent, #0a0a14) !important;
   font-size: 10px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
+  letter-spacing: .01em;
   margin-top: 18px;
   margin-bottom: 7px;
   padding: 3px 10px;

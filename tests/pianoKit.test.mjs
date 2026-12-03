@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DRUM_ROUTES, routeNote, splitToGm, gmDrumPad, drumKeyLabel } from '../src/js/midi/drumSplitCore.js';
 import { normalizeFx, delaySeconds, fxTail, filterHz, REVERB_TYPES, DELAY_DIVS, DEFAULT_FX } from '../src/js/stems/pianoFx.js';
-import { SOUND_PRESETS, INSTRUMENTS, MAX_LAYERS, DEFAULT_SOUND_ID, normalizeLayers, normalizeSound, sameSound, loadRig, soundOptionsHtml } from '../src/js/stems/pianoRig.js';
+import { SOUND_PRESETS, INSTRUMENTS, MAX_LAYERS, DEFAULT_SOUND_ID, normalizeLayers, normalizeSound, sameSound, loadRig, soundOptionsHtml, layerOpts, layerTraits } from '../src/js/stems/pianoRig.js';
 import { KIT_BANKS } from '../src/js/data/banks.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -127,6 +127,31 @@ test('sonidos: preajustes válidos, capas limitadas y «modificado»', () => {
   const own = normalizeSound({ name: 'Domingo', layers: [{ inst: 'rhodes', vol: 0.5 }], fx: { reverbMix: 0.4 } });
   assert.match(own.id, /^u-/); assert.equal(own.group, 'Mis sonidos'); assert.equal(own.layers[0].inst, 'rhodes');
   assert.match(soundOptionsHtml([own]), /<optgroup label="Mis sonidos"><option value="u-/);
+});
+
+test('sonidos: cada preajuste tiene su carácter (descripción, capas con entrada, octava o zona)', () => {
+  const descs = new Set();
+  for (const p of SOUND_PRESETS) {
+    assert.ok(p.desc && p.desc.length > 20, p.id);
+    assert.ok(!descs.has(p.desc), p.id); descs.add(p.desc);
+    assert.ok(Object.keys(p.fx).length >= 3, `${p.id}: efectos propios`);
+  }
+  // Sin dos preajustes iguales en capas y efectos.
+  const sig = SOUND_PRESETS.map(p => JSON.stringify([normalizeLayers(p.layers), normalizeFx(p.fx)]));
+  assert.equal(new Set(sig).size, sig.length);
+  // Carácter de la capa: se conserva al normalizar, se limita y cuenta para «modificado».
+  const [l] = normalizeLayers([{ inst: 'strings', vol: 0.5, oct: -3, atk: 9, vel: 0.3, hi: 200, pan: 0 }]);
+  assert.deepEqual(l, { inst: 'strings', vol: 0.5, on: true, oct: -2, atk: 3, vel: 0.3 });
+  assert.deepEqual(layerOpts({ inst: 'piano' }), { oct: 0, atk: 0, rel: 1, vel: 1, lo: 0, hi: 127, pan: 0 });
+  assert.equal(layerTraits({ oct: -1, atk: 0.5 }), '8va ↓ · entra lenta');
+  assert.equal(layerTraits({ hi: 47 }), 'hasta B2');
+  const g = SOUND_PRESETS.find(p => p.id === 'grand-strings');
+  const fx = { ...DEFAULT_FX, ...g.fx };
+  assert.ok(sameSound(g.layers, fx, g, normalizeFx));
+  assert.ok(!sameSound(g.layers.map((x, i) => (i === 2 ? { ...x, oct: 0 } : x)), fx, g, normalizeFx));
+  // Un sonido propio guarda el carácter de sus capas.
+  const own = normalizeSound({ name: 'X', layers: g.layers, fx: g.fx });
+  assert.equal(own.layers[2].oct, -1);
 });
 
 test('sonidos: sin nada guardado, el piano por defecto o el instrumento de antes', () => {

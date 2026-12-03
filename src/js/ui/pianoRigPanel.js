@@ -2,7 +2,7 @@
 // perillas de efectos y ecualización. Debajo de la barra del piano.
 
 import * as piano from '../stems/pianoSampler.js';
-import { MAX_LAYERS } from '../stems/pianoRig.js';
+import { MAX_LAYERS, layerTraits } from '../stems/pianoRig.js';
 import { filterHz } from '../stems/pianoFx.js';
 import { createKnob } from './pkKnob.js';
 
@@ -83,7 +83,7 @@ export function renderLayers() {
       <select class="pk-inst pk-layer-inst" aria-label="Instrumento de la capa ${i + 1}">${opts}</select>
       <div class="pk-layer-fader">
         <input type="range" min="0" max="100" value="${Math.round(l.vol * 100)}" class="stems-range stems-range--fill" style="--fill:${Math.round(l.vol * 100)}%" aria-label="Volumen de la capa ${i + 1}">
-        <span class="pk-meter" aria-hidden="true"><i></i></span>
+        <span class="pk-layer-sub"><span class="pk-meter" aria-hidden="true"><i></i></span>${layerTraits(l) ? `<small class="pk-layer-trait" title="Carácter de esta capa dentro del sonido">${layerTraits(l)}</small>` : ''}</span>
       </div>
       <output class="pk-layer-pct">${Math.round(l.vol * 100)}</output>
       ${layers.length > 1 ? `<button type="button" class="pk-layer-x" title="Quitar capa" aria-label="Quitar la capa ${i + 1}">✕</button>` : '<span class="pk-layer-x-sp"></span>'}

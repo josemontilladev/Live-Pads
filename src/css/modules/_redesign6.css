@@ -338,7 +338,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 600; }
 button, input, select, textarea { font-weight: 500; }
 
 /* Etiquetas micro: ni mayúsculas sostenidas ni tracking ancho (salvo secciones de letra). */
-.section-header-line { text-transform: uppercase; letter-spacing: 1.2px; }
+.section-header-line { letter-spacing: .01em; }
 
 /* Pads de batería: nombre más pequeño y fino. */
 .drum-label { font-size: 16px; font-weight: 500; letter-spacing: 0; }
@@ -355,7 +355,7 @@ select {
   font-size: 12.5px;
 }
 select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-option { background: #141414; color: #fff; }
+
 
 /* ═══ Letra con acordes: sin huecos al ocultar acordes (card, editor y pantalla completa) ═══ */
 .lyrics-text-content.hide-chords .lyric-line,

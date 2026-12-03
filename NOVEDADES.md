@@ -1,6 +1,4 @@
-• Piano con sonidos reales: piano de cola grabado con 4 capas de fuerza (suave suena oscuro, fuerte suena brillante), Rhodes, órganos, cuerdas, chelo, coro, pads, guitarra nylon y bajo. Los sostenidos aguantan la nota sin cortes y todos suenan a un volumen parejo.
-• Sonidos de adoración listos (Piano de adoración, Piano y cuerdas, Rhodes y pad, Pad ambiente, Órgano y coro…): hasta 4 instrumentos a la vez, cada uno con su volumen y su medidor. Guarda los tuyos en «Mis sonidos» y cámbialos con ‹ › o con Program Change desde el teclado.
-• Perillas de Reverb, Delay, Filtro, Release, Compresor, Graves, Medios y Agudos, y panel Efectos con gráficos: 5 salas con su cola, delay a tempo con sus ecos a la vista y tacto del teclado.
-• Piano y batería a la vez con tu teclado MIDI: los pads del controlador (canal 10) tocan el kit de Pads mientras las teclas tocan el piano; o usa la mano izquierda como batería.
-• Todo en una pantalla: al abrir el piano en Pads se acopla abajo y los drum pads y los pads de notas se reacomodan para verse grandes. Botón para dejarlo flotante si lo prefieres.
-• Tono (transporte) del piano, pedal de sustain y pitch bend; aviso si tu teclado manda siempre la misma fuerza.
+• Cada sonido del piano tiene su carácter: capas que entran lentas detrás del piano, cuerdas con chelo una octava abajo, brillo una octava arriba y su propia ecualización y sala. Cada sonido trae una línea que explica cómo suena.
+• Sonidos nuevos: «Piano celestial» (catedral larga con brillo arriba) y «Piano y bajo (dividido)», con bajo en la mano izquierda y piano en la derecha para tocar sin bajista.
+• Menús desplegables más limpios: una sola lista, sin cajas en cada opción y con ✓ en la elegida.
+• Fuera las mayúsculas sostenidas en toda la app: títulos, etiquetas y botones en letra normal.

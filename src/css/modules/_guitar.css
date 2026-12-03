@@ -23,7 +23,7 @@
 /* Sección que suena, con su avance */
 .gb-sec { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--gb-card); border: 1px solid var(--gb-line); }
 .gb-sec[hidden] { display: none; }
-.gb-sec b { font-size: 14px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.gb-sec b { font-size: 14px; font-weight: 800; letter-spacing: .01em; }
 .gb-sec small { color: var(--gb-dim); font-size: 11.5px; white-space: nowrap; }
 .gb-secbar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
 .gb-secbar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .2s linear; }
@@ -50,7 +50,7 @@
 .gb-barhead { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
 .gb-barnum { border: 0; background: transparent; color: var(--gb-dim); font: 700 11px/1 inherit; font-family: inherit; cursor: pointer; padding: 2px 4px; border-radius: 4px; }
 .gb-barnum:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
-.gb-barsec { font-size: 10.5px; font-weight: 700; color: var(--gb-dim); text-transform: uppercase; letter-spacing: .05em; }
+.gb-barsec { font-size: 10.5px; font-weight: 700; color: var(--gb-dim); letter-spacing: .01em; }
 .gb-lane { position: relative; margin-left: 16px; }
 .gb-chords { position: relative; height: 26px; }
 .gb-ch { position: absolute; top: 2px; transform: translateX(-2px); padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -99,7 +99,7 @@
 .gb-diag svg { width: 96px; height: auto; }
 .gb-nodiag { font-size: 11px; color: var(--gb-dim); display: block; padding: 30px 8px; }
 .gb-next { min-width: 0; }
-.gb-next-t { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gb-dim); margin-bottom: 6px; }
+.gb-next-t { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .01em; color: var(--gb-dim); margin-bottom: 6px; }
 .gb-nbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
 .gb-nb { display: flex; align-items: baseline; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--gb-line); background: var(--gb-card); color: var(--text); font: 800 13px/1.2 inherit; font-family: inherit; cursor: pointer; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gb-nb small { font-size: 10px; color: var(--gb-dim); font-weight: 700; }
@@ -144,7 +144,7 @@
 .gb-tools { align-items: center; gap: 8px 16px; padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--text) 4%, transparent); border: 1px solid var(--gb-line); }
 .gb-pat { align-items: center; gap: 8px 16px; }
 .gb-field { flex-direction: row; align-items: center; gap: 8px; }
-.gb-field > span { font-size: 11px; letter-spacing: .03em; text-transform: uppercase; }
+.gb-field > span { font-size: 11px; letter-spacing: .01em; }
 .gb-field select { height: 30px; padding: 0 28px 0 12px; border-radius: 999px; appearance: none; -webkit-appearance: none; cursor: pointer;
   background: var(--gb-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center;
   border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); }

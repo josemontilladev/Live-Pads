@@ -682,7 +682,7 @@ body[data-workspace="learn"] #track-player-bar {
   outline: none;
   color-scheme: dark;
 }
-.stems-field--select option { background: var(--bg-card); color: var(--text); }
+
 
 /* Grupo de tono master — mismo lenguaje visual que el pitch del player
    de Pads: cápsula con ▼ valor ▲. El borde se tinta cuando shifted ≠ 0
@@ -906,7 +906,7 @@ body[data-workspace="learn"] #track-player-bar {
 }
 .stems-snap-select:hover { border-color: var(--accent); background-color: var(--bg-hover); }
 .stems-snap-select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--glow); }
-.stems-snap-select option { background: var(--bg-card); color: var(--text); }
+
 
 .stems-state-pill {
   display: inline-flex;
@@ -1211,7 +1211,7 @@ body[data-workspace="learn"] #track-player-bar {
   color: #000;
 }
 .stems-mini-select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--glow); }
-.stems-mini-select option { background: var(--bg-card); color: var(--text); }
+
 
 /* ── Narrow viewport tuning ─────────────────────────────────────── */
 @media (max-width: 1200px) {
@@ -2701,8 +2701,7 @@ body[data-workspace="learn"] #track-player-bar {
   cursor: pointer;
 }
 .smc-key-select:focus { border-color: var(--accent); }
-.smc-key-select option,
-.smc-key-select optgroup { background: var(--bg-card); color: var(--text); }
+
 
 /* Badge de tonalidad en el marker — discreto, junto a la etiqueta. */
 .stems-marker-key {

@@ -67,7 +67,7 @@
 }
 #workspace-stems .sb-chip:hover, #workspace-stems .sb-chip:focus-within { border-color: var(--border-strong); }
 #workspace-stems .sb-chip-k {
-  font-size: 10px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted);
+  font-size: 10px; font-weight: 650; letter-spacing: .01em; color: var(--text-muted);
 }
 #workspace-stems .sb-chip input,
 #workspace-stems .sb-chip select {
@@ -81,7 +81,7 @@
 #workspace-stems .sb-chip select { padding: 0 18px 0 2px; appearance: none; -webkit-appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 4px center; background-size: 10px; }
-#workspace-stems .sb-chip select option { background: var(--bg-surface, #121214); color: var(--text); }
+
 #workspace-stems .sb-chip:not(.sb-chip--bpm):not(.sb-chip--pitch) { padding-right: 6px; }
 #workspace-stems .sb-chip .stems-bpm-detect {
   display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; margin: 0;
@@ -134,7 +134,7 @@
   padding: 6px; display: flex; flex-direction: column; gap: 1px;
 }
 #workspace-stems .stems-hist-pop.hidden { display: none; }
-.stems-hist-k, .stems-hist-now { padding: 6px 8px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.stems-hist-k, .stems-hist-now { padding: 6px 8px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .01em; color: var(--text-muted); }
 .stems-hist-now { color: var(--accent); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 3px 0; padding: 6px 8px; }
 .stems-hist-item {
   display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text);
@@ -145,7 +145,7 @@
 .stems-hist-empty { padding: 8px; font-size: 12px; color: var(--text-muted); }
 #workspace-stems .sb-group-k {
   display: inline-flex; align-items: center; gap: 5px; margin-right: 2px;
-  font-size: 10.5px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted);
+  font-size: 10.5px; font-weight: 650; letter-spacing: .01em; color: var(--text-muted);
   white-space: nowrap;
 }
 #workspace-stems .sb-group-k svg { width: 13px; height: 13px; opacity: .8; }

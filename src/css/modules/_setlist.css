@@ -1857,7 +1857,7 @@ select.gi-edit-input { cursor: pointer; text-align: left; }
 .gi-lib-pick:hover, .gi-lib-pick[aria-expanded="true"] { border-color: var(--border-strong, var(--blue)); background: var(--bg-hover); }
 .gi-lib-pick-ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .gi-lib-pick-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
-.gi-lib-pick-txt small { font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.gi-lib-pick-txt small { font-size: 10px; font-weight: 600; letter-spacing: .01em; color: var(--text-muted); }
 .gi-lib-pick-txt b { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gi-lib-pick-chev { color: var(--text-muted); transition: transform .15s; }
 .gi-lib-pick[aria-expanded="true"] .gi-lib-pick-chev { transform: rotate(180deg); }

@@ -293,7 +293,7 @@ function build() {
           <button type="button" data-act="bpm-" aria-label="Bajar tempo">−</button>
           <div><b data-ref="bpm">120</b><small>BPM</small></div>
           <button type="button" data-act="bpm+" aria-label="Subir tempo">+</button>
-          <button type="button" class="gt-tap" data-act="tap">TAP</button>
+          <button type="button" class="gt-tap" data-act="tap">Tap</button>
         </div></div>
         <label class="gt-field"><span>Estilo</span><select data-ref="genre"></select></label>
         <label class="gt-field gt-field--groove"><span>Ritmo</span><select data-ref="groove"></select></label>

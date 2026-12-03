@@ -37,7 +37,7 @@ body.lyrics-fs-open { overflow: hidden; }
   min-width: 64px; padding: 5px 12px; border-radius: 10px;
   background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
 }
-.lyr-fact span { font-size: 9.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8b919c; }
+.lyr-fact span { font-size: 9.5px; font-weight: 700; letter-spacing: .01em; color: #8b919c; }
 .lyr-fact b { font-size: 20px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .lyr-fact:first-child b { color: var(--accent); }
 
@@ -46,7 +46,7 @@ body.lyrics-fs-open { overflow: hidden; }
   display: inline-flex; align-items: center; gap: 2px; height: 38px; padding: 0 4px 0 10px;
   border-radius: 10px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
 }
-.lyr-group em { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8b919c; margin-right: 6px; }
+.lyr-group em { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .01em; color: #8b919c; margin-right: 6px; }
 .lyr-group button {
   width: 30px; height: 30px; border-radius: 8px; border: 0; cursor: pointer;
   background: transparent; color: #e7e9ee; font: 700 14px/1 inherit;
@@ -94,7 +94,7 @@ body.lyrics-fs-open { overflow: hidden; }
   background: none; border: 0; border-left: 3px solid var(--accent); border-radius: 0;
   color: var(--accent) !important; -webkit-text-fill-color: currentColor;
   font-size: max(13px, .42em); font-weight: 800; line-height: 1.5;
-  letter-spacing: .18em; text-transform: uppercase;
+  letter-spacing: .01em;
 }
 .lyr-content .lyric-line { font-size: 1em; line-height: 1.32; margin: 0 0 .22em; font-weight: 600; color: #f4f5f7; overflow-wrap: anywhere; }
 .lyr-content .lyric-line.has-inline-chords { margin-top: 1em; }

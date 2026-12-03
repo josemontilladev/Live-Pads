@@ -158,7 +158,10 @@ function renderSoundSelect() {
   if (!sel) return;
   const { soundId } = piano.getRig();
   const known = !!findSound(soundId);
-  sel.innerHTML = (known ? '' : '<option value="">Personalizado</option>') + soundOptionsHtml(customSounds, esc);
+  // <selectedcontent>: el botón copia la opción elegida (solo se ve el nombre; la
+  // descripción de cada sonido aparece en la lista abierta).
+  sel.innerHTML = '<button type="button" class="pk-sound-btn"><selectedcontent></selectedcontent></button>'
+    + (known ? '' : '<option value="">Personalizado</option>') + soundOptionsHtml(customSounds, esc);
   sel.value = known ? soundId : '';
   paintSound();
 }

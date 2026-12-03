@@ -524,7 +524,7 @@
 }
 
 /* Moderación: loops reportados */
-.spu-h4 { margin: 0 0 6px; font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.spu-h4 { margin: 0 0 6px; font-size: 13px; color: var(--text-muted); letter-spacing: .01em; }
 .spu-reports:empty { display: none; }
 .spu-reports { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .spu-report {
@@ -822,7 +822,7 @@
 /* Botón de packs compacto y resultados de búsqueda (packs por canción o artista) */
 .stl-packpick--slim { padding: 5px 6px 5px 5px; }
 .stl-packpick--slim .stl-packpick-ico { width: 30px; height: 30px; }
-.stl-results-k { padding: 4px 8px 6px; font-size: 10.5px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+.stl-results-k { padding: 4px 8px 6px; font-size: 10.5px; font-weight: 650; letter-spacing: .01em; color: var(--text-muted); }
 .stl-presult {
   width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; text-align: left; cursor: pointer;
   background: transparent; border: 1px solid transparent; color: var(--text);
@@ -862,7 +862,7 @@
 
 /* ═══ Navegador de packs en el panel (cuadrícula / lista) ═══ */
 .stl-pbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.stl-pbar-k { font-size: 11px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+.stl-pbar-k { font-size: 11px; font-weight: 650; letter-spacing: .01em; color: var(--text-muted); }
 .stl-pbar-k b { color: var(--text); margin-left: 3px; }
 .stl-pview { display: inline-flex; gap: 4px; flex: none; }
 /* Filtro Todos · Favoritos · Descargados (segmentado, compacto) */
