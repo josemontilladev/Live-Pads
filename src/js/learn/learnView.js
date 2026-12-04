@@ -305,7 +305,7 @@ function onClick(e) {
     e.preventDefault();
     const from = t.dataset.from;
     // Al entrar a un paso desde una ruta, «volver» regresa a la ruta (go() limpia esto al ir a home o a otra ruta).
-    if (from) { pathReturn = from; setBackOverride(PATHS.find((p) => 'path:' + p.id === from)?.title || 'Ruta'); }
+    if (from) { pathReturn = from; const p = PATHS.find((x) => 'path:' + x.id === from); setBackOverride(p?.title || 'Ruta', p?.color); }
     go(t.dataset.go);
     return;
   }

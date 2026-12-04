@@ -1,4 +1,4 @@
-• Cada sonido del piano tiene su carácter: capas que entran lentas detrás del piano, cuerdas con chelo una octava abajo, brillo una octava arriba y su propia ecualización y sala. Cada sonido trae una línea que explica cómo suena.
-• Sonidos nuevos: «Piano celestial» (catedral larga con brillo arriba) y «Piano y bajo (dividido)», con bajo en la mano izquierda y piano en la derecha para tocar sin bajista.
-• Menús desplegables más limpios: una sola lista, sin cajas en cada opción y con ✓ en la elegida.
-• Fuera las mayúsculas sostenidas en toda la app: títulos, etiquetas y botones en letra normal.
+• Cabecera más limpia: piano, metrónomo, caja de ritmos, guitarra, afinador, detectar acordes y voces viven ahora en un solo botón «Herramientas», con su icono y para qué sirve cada una. Un punto verde avisa si alguna está abierta.
+• Aprender: al entrar a un curso, ejercicio o guía desde una ruta, toda la vista lleva el color de la ruta.
+• Caja de ritmos y proyecto de Stems: los botones ya no quedan dentro de una caja de fondo que no les correspondía.
+• Más textos sin mayúsculas sostenidas: metrónomo, afinador, acordes, tipos de pista y etiquetas de Stems.

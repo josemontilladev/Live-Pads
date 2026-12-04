@@ -147,7 +147,7 @@ export function mountLibraryPanel(host, api) {
         <input type="checkbox" data-ref="same" checked> Sumar a la pista de su instrumento
       </label>
       <span class="stl-foot-hint" hidden>Arrastra un loop a un compás o usa <b>+</b> para el cursor.</span>
-      <span class="stl-foot-plan" data-ref="plan" hidden>Plan Gratis: usa los loops <b>GRATIS</b>. Los <b>PRO</b>, importar tus audios y exportar son parte de Pro.</span>
+      <span class="stl-foot-plan" data-ref="plan" hidden>Plan Gratis: usa los loops <b>Gratis</b>. Los <b>PRO</b>, importar tus audios y exportar son parte de Pro.</span>
     </footer>
     </div>`;
   host.appendChild(el);
@@ -932,7 +932,7 @@ export function mountLibraryPanel(host, api) {
     list.innerHTML = `<div class="stl-batch" data-ref="batch"></div>` + shown.map((l) => {
       const fit = fitLoop(loopSpec(l), project);
       const free = l.tier === 'free';
-      const tierLabel = free ? 'GRATIS' : 'PRO';
+      const tierLabel = free ? 'Gratis' : 'Pro';
       void tierLabel;
       const locked = isLocked(l);
       const here = state.local.has(l.id);

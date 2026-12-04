@@ -2732,3 +2732,58 @@ body.live-touch-open :is(.wt-ring, .wt-bubble, .wt-overlay, #plans-announce, #wh
 .lsy-tools [hidden] { display: none; }
 .lsy-mark { background: var(--accent) !important; color: var(--on-accent, #0a0a14) !important; border-color: var(--accent) !important; font-weight: 700; }
 .lsy-mark small { font-weight: 500; opacity: .85; margin-left: 4px; max-width: 260px; display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+
+/* ═══ Herramientas (dic. 2026) ═══════════════════════════════════════════════
+   Piano, metrónomo, caja de ritmos, guitarra, afinador, acordes y voces salen de
+   la cabecera a un solo botón «Herramientas» con su panel (toolsLauncher.js).
+   Los botones originales siguen en el DOM, ocultos (atajos, MIDI, Aprender). */
+#topbar .tb-tool { display: none !important; }
+/* Aprender MIDI: se vuelven a ver para poder asignarles un control. */
+body.midi-learning #topbar .tb-tool { display: inline-flex !important; }
+#topbar .tl-btn { position: relative; }
+@media (min-width: 1501px) {
+  #topbar .tl-btn {
+    width: auto !important; gap: 7px; padding: 0 14px 0 11px !important;
+    border-radius: 999px !important; font-size: 12.5px; font-weight: 650; white-space: nowrap;
+  }
+}
+#topbar .tl-btn[aria-expanded="true"] { background: var(--menu-hover); }
+.tl-btn .tl-dot { display: none; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--ok, #22c55e); box-shadow: 0 0 0 2px var(--bg-base, #000); }
+.tl-btn.has-active .tl-dot { display: block; }
+@media (max-width: 1500px) { #topbar .tl-btn .tl-btn-label { display: none; } }
+
+.tl-pop {
+  position: fixed; z-index: 2147483000;
+  width: min(560px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto;
+  padding: 10px; border-radius: 18px;
+  background: var(--menu-bg); color: var(--menu-text, var(--text));
+  -webkit-backdrop-filter: blur(22px) saturate(1.35); backdrop-filter: blur(22px) saturate(1.35);
+  border: 1px solid var(--menu-line); box-shadow: var(--menu-shadow);
+  animation: lpMenuIn .14s cubic-bezier(.2, .8, .2, 1);
+}
+.tl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 4px 8px 8px; }
+.tl-head b { font-size: 15px; font-weight: 750; color: var(--text); }
+.tl-head small { font-size: 11.5px; color: var(--menu-dim); }
+.tl-group + .tl-group { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--menu-line); }
+.tl-group h3 { margin: 0; padding: 2px 8px 6px; font-size: 12px; font-weight: 600; color: var(--menu-dim); }
+.tl-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.tl-item {
+  display: flex; align-items: center; gap: 12px; min-width: 0; text-align: left;
+  padding: 9px 10px; border: 0; border-radius: 12px; background: transparent;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.tl-item:is(:hover, :focus-visible) { background: var(--menu-hover); outline: none; }
+.tl-ic {
+  flex: none; width: 38px; height: 38px; border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--tc) 22%, transparent); color: var(--tc);
+}
+.tl-ic svg { width: 20px; height: 20px; }
+.tl-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tl-txt b { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 650; color: var(--text); }
+.tl-txt b em { font-style: normal; font-size: 10.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--ok, #22c55e) 22%, transparent); color: var(--ok, #22c55e); }
+.tl-txt b em.tl-pro { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.tl-txt small { font-size: 11.5px; line-height: 1.3; color: var(--menu-dim); }
+@media (max-width: 620px) { .tl-list { grid-template-columns: 1fr; } }
+:root[data-theme="console"] .tl-pop { background: #0B1730; border-color: rgba(255, 255, 255, .24); backdrop-filter: none; }
+:root[data-theme="console"] .tl-txt small, :root[data-theme="console"] .tl-head small, :root[data-theme="console"] .tl-group h3 { color: rgba(255, 255, 255, .72); }

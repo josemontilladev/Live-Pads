@@ -90,7 +90,7 @@ export function mountPianoPanel(container, depsIn) {
         <button class="pk-oct-btn" id="pk-oct-up" type="button" title="Subir octava" aria-label="Subir octava">+</button>
       </div>
       <label class="pk-vol">
-        <span>VOL</span>
+        <span>Vol</span>
         <input type="range" id="pk-vol" min="0" max="100" value="90" class="stems-range stems-range--fill" aria-label="Volumen del piano">
       </label>
       <button class="pk-reverb" id="pk-fx" type="button" title="Reverb, delay, brillo y tacto del teclado (también se graban)" aria-haspopup="dialog" aria-expanded="false">${FX_ICON}<span>Efectos</span></button>

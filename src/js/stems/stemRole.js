@@ -18,8 +18,8 @@ export const STEM_ROLE_COLORS = { vocals: '#ec4899', drums: '#f97316', bass: '#3
 
 // Badge shown on rows/strips. Used in row, strip and console alike.
 export const STEM_KIND_BADGE = {
-  click: 'CLICK', guide: 'GUÍA', midi: 'MIDI',
-  vocals: 'VOCES', drums: 'BATERÍA', bass: 'BAJO', keys: 'TECLAS', guitar: 'GUITARRA', other: 'OTROS', instrumental: 'INSTRUMENTAL',
+  click: 'Click', guide: 'Guía', midi: 'MIDI',
+  vocals: 'Voces', drums: 'Batería', bass: 'Bajo', keys: 'Teclas', guitar: 'Guitarra', other: 'Otros', instrumental: 'Instrumental',
 };
 
 export function detectStemRole(fileName) {

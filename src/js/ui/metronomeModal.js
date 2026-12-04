@@ -291,13 +291,13 @@ export function openMetronomeModal() {
 
       <div class="mtm-grid">
         <label class="mtm-field">
-          <span>COMPÁS</span>
+          <span>Compás</span>
           <select class="mtm-beats">
             ${[2,3,4,5,6,7,8,9,12].map(n => `<option value="${n}" ${n===beats?'selected':''}>${n}/4</option>`).join('')}
           </select>
         </label>
         <label class="mtm-field">
-          <span>SONIDO</span>
+          <span>Sonido</span>
           <select class="mtm-sound">
             ${getClickSounds().map(s => `<option value="${s.id}" ${s.id===sound?'selected':''}>${s.label}</option>`).join('')}
           </select>
@@ -305,7 +305,7 @@ export function openMetronomeModal() {
       </div>
 
       <div class="mtm-sub">
-        <span class="mtm-sub-label">SUBDIVISIÓN</span>
+        <span class="mtm-sub-label">Subdivisión</span>
         <div class="mtm-sub-opts">
           ${SUBDIVS.map(s => `<button class="mtm-sub-btn ${s.v===subdivision?'is-on':''}" data-sub="${s.v}" type="button">${s.v===1?'1':s.v}</button>`).join('')}
         </div>

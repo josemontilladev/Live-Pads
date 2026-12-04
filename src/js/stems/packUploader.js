@@ -193,7 +193,7 @@ export function openPackUploader({ onChanged, community = false, tab = 'upload',
           <label>Descripción <input data-ref="desc" maxlength="500" placeholder="Opcional"></label>
           <label>Género <input data-ref="genre" maxlength="60" placeholder="worship, pop…"></label>
           ${admin
-            ? '<label>Marca por defecto <select data-ref="tier"><option value="pro">PRO</option><option value="free">GRATIS</option></select></label>'
+            ? '<label>Marca por defecto <select data-ref="tier"><option value="pro">PRO</option><option value="free">Gratis</option></select></label>'
             : '<label>Tu firma <input data-ref="author" maxlength="80" placeholder="Cómo te verán: nombre o ministerio"></label>'}
         </div>
         <div class="spu-cover">
@@ -228,7 +228,7 @@ export function openPackUploader({ onChanged, community = false, tab = 'upload',
           <span>Para todas las pistas:</span>
           <select data-bulk="section"><option value="">Sección…</option>${opts(SECTIONS, '')}</select>
           <select data-bulk="feel"><option value="">Sensación…</option>${opts(FEELS, '')}</select>
-          ${admin ? `<select data-bulk="tier"><option value="">Marca…</option>${opts({ free: 'GRATIS', pro: 'PRO' }, '')}</select>` : ''}
+          ${admin ? `<select data-bulk="tier"><option value="">Marca…</option>${opts({ free: 'Gratis', pro: 'Pro' }, '')}</select>` : ''}
           <button type="button" class="stb-btn" data-act="clearRows" title="Quitar todas las pistas de la lista">Quitar todas</button>
         </div>
         <div class="stb-grid-wrap spu-rows-wrap"><table class="stb-grid" data-ref="rows"></table></div>
@@ -419,7 +419,7 @@ export function openPackUploader({ onChanged, community = false, tab = 'upload',
         <label>Descripción <input data-pf="description" value="${esc(p.description || '')}" maxlength="500"></label>
         <label>Género <input data-pf="genre" value="${esc(p.genre || '')}" maxlength="60"></label>
         <label>Sensación del pack <input data-pf="mood" value="${esc(p.mood || '')}" maxlength="60" placeholder="íntimo, celebración…"></label>
-        ${isSubmission(p) ? '' : `<label>Marca por defecto <select data-pf="tier">${opts({ pro: 'PRO', free: 'GRATIS' }, p.tier)}</select></label>`}
+        ${isSubmission(p) ? '' : `<label>Marca por defecto <select data-pf="tier">${opts({ pro: 'Pro', free: 'Gratis' }, p.tier)}</select></label>`}
         <button type="button" class="stb-btn" data-act="savePack" data-id="${esc(p.id)}">Guardar datos</button>
       </div>` : (p.review_note ? `<div class="spu-note-box"><b>Nota del equipo:</b> ${esc(p.review_note)}</div>` : '') + communityFields;
     const table = !loops ? '<div class="stb-empty">Cargando loops…</div>' : !loops.length ? '<div class="stb-empty">Este pack no tiene loops.</div>' : `
@@ -462,7 +462,7 @@ export function openPackUploader({ onChanged, community = false, tab = 'upload',
       <td><input data-lf="bars" type="number" min="1" max="1024" value="${e.bars}"></td>
       <td><select data-lf="musical_key">${keyOpts(e.musical_key)}</select></td>
       <td><select data-lf="feel">${feelOpts(feelOf(e.tags))}</select></td>
-      ${admin ? `<td><select data-lf="tier">${opts({ free: 'GRATIS', pro: 'PRO' }, e.tier)}</select></td>` : ''}
+      ${admin ? `<td><select data-lf="tier">${opts({ free: 'Gratis', pro: 'Pro' }, e.tier)}</select></td>` : ''}
       <td><button type="button" class="stb-btn spu-save" data-act="saveLoop" data-id="${esc(l.id)}"${dirty ? '' : ' disabled'}>Guardar</button></td>
       <td><button type="button" class="stb-del ui-remove" data-act="deleteLoop" data-id="${esc(l.id)}" aria-label="Borrar loop" title="Borrar loop">×</button></td>
     </tr>`;
@@ -898,7 +898,7 @@ export function openPackUploader({ onChanged, community = false, tab = 'upload',
         <td>${per ? `<input data-f="bars" type="number" min="1" max="1024" value="${r.bars}">` : `<span class="spu-bars" title="${r.buffer.duration.toFixed(1)} s a ${r.bpm} BPM">${r.bars}</span>`}</td>
         <td class="spu-col-key"><select data-f="key">${keyOpts(r.key)}</select></td>
         <td><select data-f="feel">${feelOpts(r.feel)}</select></td>
-        ${admin ? `<td><select data-f="tier">${opts({ free: 'GRATIS', pro: 'PRO' }, r.tier || defaultTier())}</select></td>` : ''}
+        ${admin ? `<td><select data-f="tier">${opts({ free: 'Gratis', pro: 'Pro' }, r.tier || defaultTier())}</select></td>` : ''}
         <td class="spu-check" title="${!per && r.offTempo ? `No dura un número entero de compases a ${ref('packBpm').value} BPM: revisa el BPM del pack o activa «Cada loop con su propio BPM»` : durationOk(r) ? 'La duración cuadra con BPM y compases' : `Dura ${r.buffer.duration.toFixed(2)} s, pero ${r.bars} compases a ${r.bpm} BPM son ${(r.bars * 240 / r.bpm).toFixed(2)} s`}">${(!per && r.offTempo) || !durationOk(r) ? '⚠' : '✓'}</td>
         <td><button type="button" class="stb-del ui-remove" data-del="${i}" aria-label="Quitar">×</button></td>
       </tr>`).join('')}</tbody>`;

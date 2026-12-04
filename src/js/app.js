@@ -1,3 +1,4 @@
+import { initToolsLauncher } from './ui/toolsLauncher.js';
 import { SynthEngine } from './audio/SynthEngine.js';
 import { Metronome }   from './audio/Metronome.js';
 import { PAD_BANKS, KIT_BANKS, THEMES } from './data/banks.js';
@@ -440,7 +441,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Botón «Voces» de la cabecera: calentamiento vocal en el tono de la 1.ª del servicio (o de la preparada).
   q('#btn-vocal')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    const btn = e.currentTarget;
+    // Si el botón está oculto (vive en «Herramientas»), el menú sale junto a ese botón.
+    const btn = e.currentTarget.offsetParent ? e.currentTarget : (document.getElementById('btn-tools') || e.currentTarget);
     const first = getServiceSongs()[0] || (getCurrentSong ? getCurrentSong() : null);
     let leader = ''; try { leader = localStorage.getItem('livepads.leader') || ''; } catch (_) {}
     import('./ui/cardMoreMenu.js').then(({ openCardMoreMenu }) => openCardMoreMenu(btn, [
@@ -663,6 +665,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   bindWorkspaceSwitcher(); // mounts the Stems workspace lazily on first entry
   import('./ui/segKnob.js').then((m) => m.initSegKnobs()).catch(() => {});   // selectores con perilla
   import('./ui/sysStats.js').then((m) => m.initSysStats()).catch(() => {});   // consumo (CPU · RAM · audio)
+  initToolsLauncher();   // piano, metrónomo, ritmos, guitarra, afinador, acordes y voces en un solo panel
   import('./ui/topbarOverflow.js').then((m) => m.initTopbarOverflow()).catch(() => {});   // herramientas que no caben → «Más ⋯»
   import('./live/projectionLink.js').then((m) => m.initProjectionLink()).catch(() => {});   // letras en FreeShow / OpenLP / ProPresenter
   // Puente del metrónomo para el reloj MIDI (midi/midiClock.js): leer/poner el BPM y saber si algo suena.

@@ -280,7 +280,7 @@ export function openSongStemsDialog(song, { onLoad } = {}) {
           <span class="sst-dot"></span>
           <span class="sst-name">
             <input type="text" value="${esc(st.name)}" data-rename spellcheck="false" title="Clic para renombrar">
-            <span class="sst-kind">${esc(STEM_KIND_BADGE[st.kind] || 'PISTA')}</span>
+            <span class="sst-kind">${esc(STEM_KIND_BADGE[st.kind] || 'Pista')}</span>
             ${local.has(livepadsRel(st.url)) ? '<span class="sst-loc is-local" title="Ya está en esta PC">✓ En esta PC</span>' : '<span class="sst-loc" title="Solo está en la nube: descárgala para tenerla aquí">☁ En la nube</span>'}
           </span>
           <button type="button" class="sst-del ui-remove" data-del title="Quitar esta pista de la canción">&times;</button>

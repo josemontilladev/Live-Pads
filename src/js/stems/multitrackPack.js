@@ -18,7 +18,7 @@ import { parsePackName, seqSide, normGain } from './multitrackCore.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const KINDS = ['click', 'guide', 'drums', 'bass', 'guitar', 'keys', 'vocals', 'other', 'skip'];
-const KIND_LABEL = { ...STEM_KIND_BADGE, skip: 'NO IMPORTAR' };
+const KIND_LABEL = { ...STEM_KIND_BADGE, skip: 'No importar' };
 const mb = (b) => `${(b / 1048576).toFixed(1).replace('.', ',')} MB`;
 
 export async function importMultitrack(kind = 'folder') {

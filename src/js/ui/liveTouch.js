@@ -150,7 +150,7 @@ export function openLiveTouch() {
         <button type="button" class="lt-btn lt-big lt-planb" data-act="planb"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg><span>Plan B</span></button>
       </div>
       <div class="lt-progress"><div class="lt-bar"><i data-ref="bar"></i></div><span class="lt-time" data-ref="time"></span>
-        <div class="vu lt-vu" role="meter" aria-label="Nivel de salida" title="Nivel de salida. «SAT»: la mezcla satura."><i class="vu-fill"></i><i class="vu-peak"></i><b class="vu-sat" hidden>SAT</b></div></div>
+        <div class="vu lt-vu" role="meter" aria-label="Nivel de salida" title="Nivel de salida. «SAT»: la mezcla satura."><i class="vu-fill"></i><i class="vu-peak"></i><b class="vu-sat" hidden>Sat</b></div></div>
     </footer>`;
   document.body.appendChild(ov);
   document.body.classList.add('live-touch-open');

@@ -40,8 +40,10 @@ export const UI_ICON = {
 };
 
 // Si se entra a un curso, ejercicio o guía desde una ruta, «volver» lleva a la ruta y lo dice.
-let backOverride = null;
-export const setBackOverride = (label) => { backOverride = label || null; };
+let backOverride = null, colorOverride = null;
+// Y toda la vista (cabecera, unidades, lección) toma el color de la ruta: una categoría, un color.
+export const setBackOverride = (label, color) => { backOverride = label || null; colorOverride = (label && color) || null; };
+export const tint = (c) => colorOverride || c;
 const HOME_LABELS = new Set(['Cursos', 'Ejercicios', 'Recursos']);
 const backLabel = (l) => (backOverride && HOME_LABELS.has(l) ? backOverride : l);
 
@@ -55,7 +57,7 @@ export const icourseIcon = (c) => (/rítm|ritm/i.test(c.title) ? GROUP_ICON.ritm
  */
 export function heroHtml(o) {
   const pct = o.progress && o.progress.t ? Math.round((o.progress.n / o.progress.t) * 100) : 0;
-  return `<header class="ln-dhero" style="--c:${o.color}">
+  return `<header class="ln-dhero" style="--c:${tint(o.color)}">
     ${o.back ? `<button type="button" class="ln-back ln-back--glass" ${o.back.attrs}>← ${escH(backLabel(o.back.label))}</button>` : ''}
     <div class="ln-dhero-main">
       <div class="ln-dhero-txt">
@@ -75,7 +77,7 @@ export function heroHtml(o) {
 
 /** Barra superior de un ejercicio o lección en curso: volver, icono, título y lo que vaya a la derecha. */
 export function topbarHtml({ color, icon, badge, title, back, right = '' }) {
-  return `<div class="ln-player-top ln-topbar" style="--c:${color}">
+  return `<div class="ln-player-top ln-topbar" style="--c:${tint(color)}">
     <button type="button" class="ln-back" ${back.attrs}>← ${escH(backLabel(back.label))}</button>
     <span class="ln-topbar-ic" aria-hidden="true">${icon}</span>
     <span class="ln-topbar-txt"><small>${escH(badge)}</small><h2>${title}</h2></span>

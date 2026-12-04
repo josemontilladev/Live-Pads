@@ -88,7 +88,7 @@ function ensureMounted(onChange) {
         <button class="pk-oct-btn" id="pk-oct-up-pads" type="button" title="Subir octava" aria-label="Subir octava">+</button>
       </div>
       <label class="pk-vol">
-        <span>VOL</span>
+        <span>Vol</span>
         <input type="range" id="pk-vol-pads" min="0" max="100" value="90" class="stems-range stems-range--fill" aria-label="Volumen del piano">
       </label>
       <button class="pk-reverb" id="pk-fx-pads" type="button" title="Reverb, delay, brillo y tacto del teclado" aria-haspopup="dialog" aria-expanded="false">${FX_ICON}<span>Efectos</span></button>

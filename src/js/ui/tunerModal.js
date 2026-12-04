@@ -323,7 +323,7 @@ export function openTunerModal() {
 
       <div class="tun-strings-wrap">
         <div class="tun-strings-head">
-          <span class="tun-strings-lbl">CUERDAS AL AIRE</span>
+          <span class="tun-strings-lbl">Cuerdas al aire</span>
           <select class="tun-instrument" aria-label="Instrumento">
             ${Object.entries(PRESETS).map(([k, p]) => `<option value="${k}" ${k === instrument ? 'selected' : ''}>${p.label}</option>`).join('')}
           </select>

@@ -271,7 +271,7 @@ function paintNow(force) {
     for (let k = Math.max(0, si + 1); k < segs.length; k++) { if (segs[k].r >= 0 && nameOf(segs[k]) !== nameOf(cur)) { next = segs[k]; break; } }
     $('.chd-now').textContent = synced ? nameOf(cur) : '—';
     $('.chd-next').textContent = synced && next ? nameOf(next) : '—';
-    $('.chd-now-lbl').textContent = synced ? 'AHORA' : (source && source.kind === 'yt' ? 'Dale play al video para seguir los acordes' : 'Reproduce la pista para seguir los acordes');
+    $('.chd-now-lbl').textContent = synced ? 'Ahora' : (source && source.kind === 'yt' ? 'Dale play al video para seguir los acordes' : 'Reproduce la pista para seguir los acordes');
     $('.chd-diagram').innerHTML = pianoSvg(synced ? cur : null);
   }
   // Compás actual resaltado + autoscroll suave
@@ -674,8 +674,8 @@ export function openChordDetect() {
           <div class="chd-shift"><span>Transponer</span><span class="chd-shift-ctl"><button type="button" data-sh="-1">−</button><b class="chd-shift-val">0</b><button type="button" data-sh="1">+</button></span></div>
         </div>
         <div class="chd-nowrow">
-          <div class="chd-nowbox"><div class="chd-now-lbl">AHORA</div><div class="chd-now">—</div></div>
-          <div class="chd-nextbox"><div class="chd-now-lbl">SIGUE</div><div class="chd-next">—</div></div>
+          <div class="chd-nowbox"><div class="chd-now-lbl">Ahora</div><div class="chd-now">—</div></div>
+          <div class="chd-nextbox"><div class="chd-now-lbl">Sigue</div><div class="chd-next">—</div></div>
           <div class="chd-diagram"></div>
         </div>
         <div class="chd-uniq"></div>

@@ -728,7 +728,7 @@ const SHELL_HTML = `
           </span>
           <span class="stems-readout" title="Posición exacta (minutos:segundos.milisegundos)">
             <span class="value mono" id="stems-timecode">00:00.000</span>
-            <span class="stems-state-pill" id="stems-state-pill">DETENIDO</span>
+            <span class="stems-state-pill" id="stems-state-pill">Detenido</span>
           </span>
         </div>
       </div>
@@ -961,7 +961,7 @@ const SHELL_HTML = `
         <div class="stems-console-header-right">
           <span class="stems-save-pill" id="stems-save-pill" hidden>Guardado ✓</span>
           <label class="stems-master">
-            <span>MASTER</span>
+            <span>Master</span>
             <div class="stems-master-meter" aria-hidden="true">
               <div class="stems-master-meter-fill" id="stems-master-meter"></div>
             </div>
@@ -2522,7 +2522,7 @@ function appendConsoleStrip(track) {
 // Etiqueta legible del tipo de pista. Usada en row, strip y console por
 // igual; antes el ternario vivía duplicado en cada builder.
 function kindLabelFor(track) {
-  return STEM_KIND_BADGE[track.kind] || 'AUDIO';
+  return STEM_KIND_BADGE[track.kind] || 'Audio';
 }
 
 function buildConsoleStripHtml(track) {
@@ -2534,7 +2534,7 @@ function buildConsoleStripHtml(track) {
       <span class="stems-console-strip-name" title="${escapeAttr(track.name)}">${escapeHtml(track.name)}</span>
     </header>
     <div class="stems-console-pan-row">
-      <span class="stems-console-pan-label">PAN</span>
+      <span class="stems-console-pan-label">Pan</span>
       <input type="range" min="-100" max="100" value="${Math.round(track.pan * 100)}"
              class="stems-pan-slider stems-console-pan" data-action="pan" aria-label="Pan">
       <span class="stems-console-pan-readout">${panLabel(track.pan)}</span>
@@ -3759,7 +3759,7 @@ async function openHarmonyMenu(anchor, id) {
   menu.innerHTML = `
     <div class="stems-ctx-hint" style="padding:6px 10px;color:var(--text-muted);font-size:11px;">${modeNote}</div>
     ${diatonicHtml}
-    <div class="stems-ctx-hint" style="padding:4px 10px;color:var(--text-muted);font-size:10px;font-weight:600;letter-spacing:1px;">INTERVALOS FIJOS</div>
+    <div class="stems-ctx-hint" style="padding:4px 10px;color:var(--text-muted);font-size:10px;font-weight:600;letter-spacing:1px;">Intervalos fijos</div>
     ${HARMONY_PRESETS.map(p => `
       <button data-st="${p.semitones}">${p.label}</button>
     `).join('')}
@@ -6514,7 +6514,7 @@ function openMarkerMenu(x, y, markerId) {
   // Grid visual de tipos en lugar del submenú anidado anterior. Tap-friendly,
   // sin necesidad de hover-for-submenu, con el tipo actual resaltado.
   menu.innerHTML = `
-    <div class="smc-section-label">CAMBIAR TIPO</div>
+    <div class="smc-section-label">Cambiar tipo</div>
     <div class="smc-type-grid">
       ${quickCues.map(c => `
         <button data-cue="${c.id}" class="smc-type-btn ${m.cueId === c.id ? 'is-active' : ''}" title="${c.label}">
@@ -6526,7 +6526,7 @@ function openMarkerMenu(x, y, markerId) {
     <div class="smc-sep"></div>
     <button data-cmd="rename">Renombrar etiqueta</button>
     <div class="smc-sep"></div>
-    <div class="smc-section-label">TONALIDAD DE LA SECCIÓN</div>
+    <div class="smc-section-label">Tonalidad de la sección</div>
     <div class="smc-key-row">
       <select class="smc-key-select" data-cmd="set-key">
         <option value="">— (usa tonalidad del proyecto)</option>
@@ -6547,7 +6547,7 @@ function openMarkerMenu(x, y, markerId) {
     </div>
     ${m.bpm || m.meter ? '<button data-cmd="tempo-clear">Quitar el cambio de tempo/compás</button>' : ''}
     <div class="smc-sep"></div>
-    <div class="smc-section-label">ESCENA DE MEZCLA</div>
+    <div class="smc-section-label">Escena de mezcla</div>
     ${m.mix ? `<div class="smc-note">${escapeHtml(sceneSummary(m.mix, trackNameOf))}</div>
     <button data-cmd="scene-hear">Escuchar esta mezcla ahora</button>
     <button data-cmd="scene-save">Actualizar con la mezcla actual</button>
@@ -7204,7 +7204,7 @@ function applyPlayingState(playing) {
   const restartBtn = document.getElementById('stems-restart');
   if (restartBtn) restartBtn.disabled = !hasTracks;
   if (pill) {
-    pill.textContent = playing ? 'REPRODUCIENDO' : 'DETENIDO';
+    pill.textContent = playing ? 'Reproduciendo' : 'Detenido';
     pill.dataset.state = playing ? 'play' : 'stop';
   }
   // Al PARAR, volcar cualquier guardado que quedó pendiente durante el play.

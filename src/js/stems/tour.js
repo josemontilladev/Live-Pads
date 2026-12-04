@@ -19,7 +19,7 @@ const STEPS = [
   {
     target: '#stems-library-toggle',
     title: 'Biblioteca de stems',
-    body: 'Loops listos para tu secuencia que se <b>ajustan solos</b> a tu BPM y tono. Escúchalos y arrástralos a un compás del timeline; con el plan Gratis usas los marcados <b>GRATIS</b>.'
+    body: 'Loops listos para tu secuencia que se <b>ajustan solos</b> a tu BPM y tono. Escúchalos y arrástralos a un compás del timeline; con el plan Gratis usas los marcados <b>Gratis</b>.'
   },
   {
     target: '#stems-library',

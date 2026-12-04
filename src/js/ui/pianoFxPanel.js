@@ -115,7 +115,7 @@ function delaySvg(fx, bpm) {
       echoes++;
     }
   }
-  const lr = fx.pingPong && sec ? `<text x="${W - 2}" y="12" text-anchor="end">IZQ</text><text x="${W - 2}" y="${H - 4}" text-anchor="end">DER</text>` : '';
+  const lr = fx.pingPong && sec ? `<text x="${W - 2}" y="12" text-anchor="end">Izq</text><text x="${W - 2}" y="${H - 4}" text-anchor="end">Der</text>` : '';
   return { svg: `<svg class="pk-viz-dly${sec ? '' : ' is-off'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${sec ? `Eco cada ${Math.round(sec * 1000)} ms, ${echoes} repeticiones visibles` : 'Delay apagado'}">${g}${lr}</svg>`, echoes };
 }
 

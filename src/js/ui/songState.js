@@ -156,8 +156,8 @@ function paintNowPlayingBanner(song) {
     const hasSeq  = !!(song.audio && song.audio.sequence);
     const hasOrig = !!(song.audio && song.audio.original);
     badgesEl.innerHTML =
-      (hasSeq  ? '<span class="np-badge np-badge--seq" title="Tiene secuencia asignada">SEQ</span>' : '') +
-      (hasOrig ? '<span class="np-badge np-badge--orig" title="Tiene original asignado">ORIG</span>' : '');
+      (hasSeq  ? '<span class="np-badge np-badge--seq" title="Tiene secuencia asignada">Seq</span>' : '') +
+      (hasOrig ? '<span class="np-badge np-badge--orig" title="Tiene original asignado">Orig</span>' : '');
   }
   banner.classList.remove('hidden');
   // Re-dispara la animación de entrada del contenido al cambiar de canción.
