@@ -49,7 +49,7 @@ function modalHTML(song) {
   return `
     <div class="lyrics-modal-header">
       <div>
-        <h3 class="lyrics-modal-title">Editar Letra y Acordes</h3>
+        <h3 class="lyrics-modal-title">Editar letra y acordes</h3>
         <p class="lyrics-modal-subtitle">${esc(song.title)} — ${esc(song.artist) || 'Sin artista'} ${keyBadge}</p>
       </div>
       <button class="modal-close-btn lyrics-modal-close ui-close">
@@ -60,7 +60,7 @@ function modalHTML(song) {
     <div class="lyrics-modal-body">
       <div class="lyrics-editor-toolbar">
         <select class="format-select lyrics-section-select">
-          <option value="normal" class="opt-placeholder">+ SECCIÓN</option>
+          <option value="normal" class="opt-placeholder">+ Sección</option>
           <option value="intro">Intro</option>
           <option value="verso">Verso</option>
           <option value="pre-coro">Pre-Coro</option>

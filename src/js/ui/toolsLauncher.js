@@ -7,13 +7,13 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 export const TOOLS = [
-  { id: 'btn-piano-pads',  name: 'Piano',            desc: 'Toca y escucha notas, también con tu teclado MIDI', color: '#6366f1', group: 'Tocar' },
-  { id: 'btn-metro-pads',  name: 'Metrónomo',        desc: 'Tempo, compás y subdivisiones',                     color: '#f59e0b', group: 'Tocar' },
-  { id: 'btn-grooves',     name: 'Caja de ritmos',   desc: 'Ritmos de batería al tempo, por estilo o tuyos',    color: '#10b981', group: 'Tocar' },
-  { id: 'btn-guitar',      name: 'Guitarra y bajo',  desc: 'Acordes, rasgueo y bajo de la canción que suena',   color: '#ef4444', group: 'Tocar' },
-  { id: 'btn-tuner-pads',  name: 'Afinador',         desc: 'La nota y su afinación con el micrófono',           color: '#06b6d4', group: 'Escuchar y preparar' },
-  { id: 'btn-chords-pads', name: 'Detectar acordes', desc: 'De la pista, de un archivo o en vivo',              color: '#a855f7', group: 'Escuchar y preparar' },
-  { id: 'btn-vocal',       name: 'Voces',            desc: 'Calentamiento vocal y prueba de rango',             color: '#ec4899', group: 'Escuchar y preparar' },
+  { id: 'btn-piano-pads',  name: 'Piano',            desc: 'Con el ratón o tu teclado MIDI', group: 'Tocar' },
+  { id: 'btn-metro-pads',  name: 'Metrónomo',        desc: 'Tempo, compás y subdivisiones', group: 'Tocar' },
+  { id: 'btn-grooves',     name: 'Caja de ritmos',   desc: 'Ritmos de batería al tempo, por estilo', group: 'Tocar' },
+  { id: 'btn-guitar',      name: 'Guitarra y bajo',  desc: 'Acordes, rasgueo y bajo de la canción', group: 'Tocar' },
+  { id: 'btn-tuner-pads',  name: 'Afinador',         desc: 'La nota y su afinación con el micrófono', group: 'Escuchar y preparar' },
+  { id: 'btn-chords-pads', name: 'Detectar acordes', desc: 'De la pista, de un archivo o en vivo', group: 'Escuchar y preparar' },
+  { id: 'btn-vocal',       name: 'Voces',            desc: 'Calentamiento vocal y prueba de rango', group: 'Escuchar y preparar' },
 ];
 
 const ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5v7.5M13.5 17.25H21"/></svg>';
@@ -72,13 +72,15 @@ function open() {
   pop.id = 'tools-pop';
   pop.setAttribute('role', 'dialog');
   pop.setAttribute('aria-label', 'Herramientas');
-  pop.innerHTML = `<div class="tl-head"><b>Herramientas</b><small>Se abren encima de lo que estés usando</small></div>
+  pop.setAttribute('data-lpi-skip', '');   // menú sobrio: sin distintivo en el título
+  pop.innerHTML = `<div class="tl-head"><b>Herramientas</b></div>
     ${groups.map((g) => `<section class="tl-group"><h3>${esc(g.name)}</h3><div class="tl-list">${g.items.map(({ t, b }) => {
       const on = isOn(b), locked = b.classList.contains('lp-locked');
       const svg = (b.querySelector('svg') || {}).outerHTML || '';
-      return `<button type="button" class="tl-item${on ? ' is-on' : ''}" data-tool="${t.id}" style="--tc:${t.color}">
+      const state = on ? '<span class="tl-state"><i aria-hidden="true"></i>Abierto</span>' : locked ? '<span class="tl-state is-pro">Pro</span>' : '';
+      return `<button type="button" class="tl-item${on ? ' is-on' : ''}" data-tool="${t.id}">
         <span class="tl-ic" aria-hidden="true">${svg}</span>
-        <span class="tl-txt"><b>${esc(t.name)}${on ? '<em>Abierto</em>' : ''}${locked ? '<em class="tl-pro">Pro</em>' : ''}</b><small>${esc(t.desc)}</small></span>
+        <span class="tl-txt"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span>${state}
       </button>`;
     }).join('')}</div></section>`).join('')}`;
   document.body.append(pop);

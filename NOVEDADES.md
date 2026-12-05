@@ -1,4 +1,3 @@
-• Cabecera más limpia: piano, metrónomo, caja de ritmos, guitarra, afinador, detectar acordes y voces viven ahora en un solo botón «Herramientas», con su icono y para qué sirve cada una. Un punto verde avisa si alguna está abierta.
-• Aprender: al entrar a un curso, ejercicio o guía desde una ruta, toda la vista lleva el color de la ruta.
-• Caja de ritmos y proyecto de Stems: los botones ya no quedan dentro de una caja de fondo que no les correspondía.
-• Más textos sin mayúsculas sostenidas: metrónomo, afinador, acordes, tipos de pista y etiquetas de Stems.
+• Iconos propios de LivePads: una sola librería con el mismo trazo y estilo en toda la app. Cada ventana (metrónomo, afinador, acordes, letra, notas para la banda, planes, ajustes…) lleva su icono en el título. En Herramientas, todos los iconos van en un solo tono, más sobrios.
+• Las pestañas Pads, Stems y Aprender, la cabecera, Herramientas y cada sección de Ajustes usan los mismos iconos.
+• Editor de letra con su título y el botón «+ Sección» en letra normal.

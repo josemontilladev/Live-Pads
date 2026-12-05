@@ -1,3 +1,4 @@
+import { initTitleIcons } from './ui/titleIcons.js';
 import { initToolsLauncher } from './ui/toolsLauncher.js';
 import { SynthEngine } from './audio/SynthEngine.js';
 import { Metronome }   from './audio/Metronome.js';
@@ -666,6 +667,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   import('./ui/segKnob.js').then((m) => m.initSegKnobs()).catch(() => {});   // selectores con perilla
   import('./ui/sysStats.js').then((m) => m.initSysStats()).catch(() => {});   // consumo (CPU · RAM · audio)
   initToolsLauncher();   // piano, metrónomo, ritmos, guitarra, afinador, acordes y voces en un solo panel
+  initTitleIcons();      // librería de iconos de LivePads: títulos de cada ventana, cabecera, Ajustes y pantallas
   import('./ui/topbarOverflow.js').then((m) => m.initTopbarOverflow()).catch(() => {});   // herramientas que no caben → «Más ⋯»
   import('./live/projectionLink.js').then((m) => m.initProjectionLink()).catch(() => {});   // letras en FreeShow / OpenLP / ProPresenter
   // Puente del metrónomo para el reloj MIDI (midi/midiClock.js): leer/poner el BPM y saber si algo suena.
