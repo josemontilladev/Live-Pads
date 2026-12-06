@@ -1,3 +1,4 @@
+import { initChordPad } from './live/chordPad.js';
 import { initMotionKit } from './ui/motionKit.js';
 import { initTitleIcons } from './ui/titleIcons.js';
 import { initToolsLauncher } from './ui/toolsLauncher.js';
@@ -670,6 +671,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initToolsLauncher();   // piano, metrónomo, ritmos, guitarra, afinador, acordes y voces en un solo panel
   initTitleIcons();      // librería de iconos de LivePads: títulos de cada ventana, cabecera, Ajustes y pantallas
   initMotionKit();       // pastillas que se deslizan, desplegables, BPM arrastrable y dígitos que ruedan
+  initChordPad();        // Herramientas → Acordes (los acordes del tono con un botón)
   import('./ui/topbarOverflow.js').then((m) => m.initTopbarOverflow()).catch(() => {});   // herramientas que no caben → «Más ⋯»
   import('./live/projectionLink.js').then((m) => m.initProjectionLink()).catch(() => {});   // letras en FreeShow / OpenLP / ProPresenter
   // Puente del metrónomo para el reloj MIDI (midi/midiClock.js): leer/poner el BPM y saber si algo suena.

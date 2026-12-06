@@ -8,6 +8,7 @@
 
 export const TOOLS = [
   { id: 'btn-piano-pads',  name: 'Piano',            desc: 'Con el ratón o tu teclado MIDI', group: 'Tocar' },
+  { id: 'btn-chordpad',    name: 'Acordes',          desc: 'Los acordes del tono, con un botón', group: 'Tocar' },
   { id: 'btn-metro-pads',  name: 'Metrónomo',        desc: 'Tempo, compás y subdivisiones', group: 'Tocar' },
   { id: 'btn-grooves',     name: 'Caja de ritmos',   desc: 'Ritmos de batería al tempo, por estilo', group: 'Tocar' },
   { id: 'btn-guitar',      name: 'Guitarra y bajo',  desc: 'Acordes, rasgueo y bajo de la canción', group: 'Tocar' },

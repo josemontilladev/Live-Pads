@@ -684,3 +684,27 @@ select:has(.pk-sopt)::picker(select) { max-height: min(70vh, 520px); }
 .pk-sound-sel selectedcontent { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pk-sound-sel selectedcontent .pk-sopt { display: inline; }
 .pk-sound-sel selectedcontent .pk-sopt small { display: none; }
+
+/* ── Ruedas de bend y modulación (ui/pkWheels.js) ───────────────────────────
+   A la izquierda del teclado, a su misma altura: como las de un teclado de
+   escenario, para controladores sin ruedas. */
+#pads-piano .pk-keyrow { display: flex; gap: 8px; flex: 1 1 140px; min-height: 110px; }
+#pads-piano .pk-keyrow > .pk-keys { flex: 1 1 auto; min-height: 0; min-width: 0; }
+#pads-piano.is-docked .pk-keyrow { flex: 0 0 auto; height: clamp(84px, 14vh, 150px); min-height: 0; }
+#pads-piano.is-docked .pk-keyrow > .pk-keys { height: auto; flex: 1 1 auto; }
+.pk-wheels { flex: none; display: flex; gap: 6px; padding: 2px 0; }
+.pkw { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 30px; }
+.pkw small { font-size: 10px; font-weight: 600; color: var(--text-muted); line-height: 1; }
+.pkw.is-active small { color: var(--accent); }
+.pkw-track { position: relative; flex: 1; width: 100%; min-height: 0; border-radius: 9px; cursor: ns-resize; touch-action: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--text) 10%, transparent), color-mix(in srgb, var(--text) 4%, transparent));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .45), inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.pkw-track:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pkw-mid { position: absolute; left: 5px; right: 5px; top: 50%; height: 1px; background: color-mix(in srgb, var(--text) 30%, transparent); }
+/* Relleno desde el reposo (centro en el bend, abajo en la mod) hasta el pulgar. */
+.pkw-fill { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--accent) 30%, transparent);
+  bottom: calc(min(var(--pos), var(--from)) * 100%); height: calc(max(var(--pos) - var(--from), var(--from) - var(--pos)) * 100%); }
+.pkw-thumb { position: absolute; left: 3px; right: 3px; height: 10px; border-radius: 5px; bottom: calc(var(--pos) * (100% - 10px));
+  background: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.pkw-track:not(.is-drag) .pkw-thumb, .pkw-track:not(.is-drag) .pkw-fill { transition: bottom .16s cubic-bezier(.3, 1.4, .5, 1), height .16s ease; }
+:root[data-theme-style="flat"] .pkw-thumb { background: var(--flat-paper, #fff); }

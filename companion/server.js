@@ -42,7 +42,9 @@ let preferredIp = null; // overrides auto-detected IP when user picks one manual
 // de la congregación conectado al mismo wifi puede tocar el sonido). Nuevo en cada arranque.
 let pin = String(require('crypto').randomInt(1000, 10000));
 let onCommand = null;                  // (cmd) => void — lo pone main.js (manda al renderer)
-const REMOTE_CMDS = new Set(['play', 'stop', 'next', 'prev', 'cue', 'panic']);
+// «Acordes» desde el móvil (ch-*) y las ruedas de bend y modulación: también con PIN.
+const REMOTE_CMDS = new Set(['play', 'stop', 'next', 'prev', 'cue', 'panic',
+  'ch-on', 'ch-off', 'ch-stop', 'ch-var', 'ch-mode', 'ch-oct', 'ch-bass', 'ch-key', 'ch-sound', 'bend', 'mod']);
 function setCommandHandler(fn) { onCommand = typeof fn === 'function' ? fn : null; }
 function newPin() { pin = String(require('crypto').randomInt(1000, 10000)); pinFails.clear(); globalFails = []; globalUntil = 0; return pin; }
 function handleMessage(ws, raw) {
@@ -223,6 +225,7 @@ async function start() {
     // Send the cached state immediately so late joiners see the active song.
     try { ws.send(JSON.stringify(lastState)); } catch (e) {}
     if (lastStage) { try { ws.send(JSON.stringify(lastStage)); } catch (e) {} }
+    if (lastChords) { try { ws.send(JSON.stringify(lastChords)); } catch (e) {} }
     if (lastLine && lastLine.text != null) { try { ws.send(JSON.stringify(lastLine)); } catch (e) {} }
     ws.on('message', (raw) => handleMessage(ws, raw));
   });
@@ -261,6 +264,11 @@ function broadcast(payload) {
 
 let lastPlaying = false;
 let lastStage = null;   // monitor de escenario (?escenario): sección, acordes, tiempo, siguiente
+let lastChords = null;  // «Acordes» (tono, los 7 acordes, modo, variación, lo que suena)
+function publishChords(s) {
+  lastChords = Object.assign({ type: 'chords' }, s || {});
+  broadcast(lastChords);
+}
 
 // Línea de la letra que se está cantando (de la letra sincronizada): { songId, text, n, i, total }.
 // Poco frecuente (una vez por línea), así que va siempre, por WiFi y por internet.
@@ -341,7 +349,7 @@ function setCloud(code) {
   cloudCode = code || null;
   if (cloudCode && httpServer) cloud.start(cloudCode, (m, reply) => handleRemote(m, reply, 'cloud'), () => { if (onCodeCollision) onCodeCollision(); });
   else cloud.stop();
-  if (cloudCode) { cloud.send(lastState); if (lastStage) cloud.send(lastStage); }
+  if (cloudCode) { cloud.send(lastState); if (lastStage) cloud.send(lastStage); if (lastChords) cloud.send(lastChords); }
 }
 
 function getStatus() {
@@ -360,4 +368,4 @@ function getStatus() {
   };
 }
 
-module.exports = { start, stop, publishSong, publishPlaying, publishStage, publishLine, getStatus, setPreferredIp, setCommandHandler, broadcastCue, newPin, setCloud, setTheme, setCodeCollisionHandler };
+module.exports = { start, stop, publishSong, publishPlaying, publishStage, publishLine, publishChords, getStatus, setPreferredIp, setCommandHandler, broadcastCue, newPin, setCloud, setTheme, setCodeCollisionHandler };

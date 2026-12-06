@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { isAltActive } from '../audio/audioOutput.js';
+import { splitLeft } from '../audio/splitOut.js';
 
 const PREF = 'livepads.talkback';
 const AUTO_OFF_MS = 120000;
@@ -89,7 +90,8 @@ export async function startTalkback() {
   comp.threshold.value = -20; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.15;
   const gain = ctx.createGain(); gain.gain.value = 0;
   src.connect(hp); hp.connect(comp); comp.connect(gain);
-  gain.connect(route === 'alt' ? altInput(engine) : ctx.destination);
+  // Con la salida dividida, la voz del director va con el click (izquierda: in-ears).
+  gain.connect(route === 'alt' ? altInput(engine) : splitLeft(ctx));
   try { gain.gain.setTargetAtTime(p.volume, ctx.currentTime, 0.02); } catch (_) { gain.gain.value = p.volume; }
   live = { ctx, stream, src, hp, comp, gain };
   clearTimeout(autoOff);

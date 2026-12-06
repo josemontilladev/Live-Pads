@@ -128,6 +128,34 @@ export function setPitchBend(norm) {
   for (const v of activeVoices.values()) v.bend?.(bendCents, at);
 }
 
+// ── Rueda de modulación (CC 1): vibrato, como en un teclado de escenario ──
+// Un solo LFO para todas las voces en vivo; la rueda fija su profundidad
+// (0 → nada, 1 → ±35 cents). Cada voz lo recibe en su «detune» y lo suelta al acabar.
+const MOD_CENTS = 35;
+let modValue = 0, modLfo = null, modDepth = null;
+function modFor(ctx) {
+  if (modDepth && modDepth.context === ctx) return modDepth;
+  if (ctx !== engine.getAudioContext()) return null;     // el render offline no lleva vibrato
+  modLfo = ctx.createOscillator(); modLfo.type = 'sine'; modLfo.frequency.value = 5.6;
+  modDepth = ctx.createGain(); modDepth.gain.value = modValue * MOD_CENTS;
+  modLfo.connect(modDepth); modLfo.start();
+  return modDepth;
+}
+function attachMod(ctx, param, src) {
+  const m = modFor(ctx);
+  if (!m || !param) return;
+  try { m.connect(param); } catch (_) { return; }
+  const free = () => { try { m.disconnect(param); } catch (_) {} };
+  if (src && 'onended' in src) src.addEventListener('ended', free);
+}
+/** Rueda de modulación: 0..1 (vibrato). */
+export function setModulation(v) {
+  modValue = Math.max(0, Math.min(1, Number(v) || 0));
+  if (modDepth) { try { modDepth.gain.setTargetAtTime(modValue * MOD_CENTS, modDepth.context.currentTime, 0.03); } catch (_) { modDepth.gain.value = modValue * MOD_CENTS; } }
+}
+export const getModulation = () => modValue;
+export const getPitchBend = () => bendCents / 200;
+
 // ── Bancos ────────────────────────────────────────────────────────
 export function isSampled(id) { return !!SAMPLE_BANKS[id]; }
 
@@ -329,6 +357,7 @@ function buildSampleVoice(ctx, midi, velocity, dest, when, instrumentId, cents =
   src.buffer = s.buffer;
   src.playbackRate.value = Math.pow(2, (midi - s.midi) / 12);
   if (cents) src.detune.value = cents;
+  attachMod(ctx, src.detune, src);
   if (s.loopEnd > s.loopStart) { src.loop = true; src.loopStart = s.loopStart; src.loopEnd = s.loopEnd; }
   let head = src;
   if (def.bright) {
@@ -378,6 +407,7 @@ function buildSynthVoice(ctx, midi, velocity, dest, def, when, cents = 0, rs = 1
     osc.detune.value = (o.detune || 0) + cents;
     const g = ctx.createGain(); g.gain.value = o.gain;
     osc.connect(g); g.connect(filter);
+    attachMod(ctx, osc.detune, osc);
     osc.start(when); oscs.push({ osc, base: o.detune || 0 });
   }
   const { a, d, s } = def.adsr;

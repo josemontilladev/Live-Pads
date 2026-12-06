@@ -72,8 +72,18 @@ function routePadsClick(engine, alt) {
   }
 }
 
+let lastEngine = null;
+// Windows puede cambiar o reabrir el dispositivo (enchufar el cable en el jack, otro
+// predeterminado): se vuelve a aplicar la forma de la salida y la ruta del click.
+try {
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+    if (lastEngine && (getClickAlt() || getSplitLR())) setTimeout(() => applyRouting(lastEngine), 400);
+  });
+} catch (_) {}
+
 function applyRouting(engine) {
   if (!engine || !engine.ctx) return false;
+  if (engine.clickLimiter) lastEngine = engine;
   const alt = shapeDestination(engine.ctx, getClickAlt());
   routePadsClick(engine, alt);
   rerouteMainBuses();

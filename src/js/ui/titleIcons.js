@@ -24,7 +24,7 @@ const STATIC = [
   // Cabecera
   ['#btn-cues', 'send'], ['#btn-live-mode', 'live'], ['#btn-live-touch', 'touch'], ['#btn-companion', 'phone'],
   ['#btn-piano-pads', 'piano'], ['#btn-metro-pads', 'metronome'], ['#btn-tuner-pads', 'tuner'], ['#btn-vocal', 'voice'],
-  ['#btn-grooves', 'drum'], ['#btn-guitar', 'guitar'], ['#btn-chords-pads', 'chords'], ['#btn-tools', 'tools'],
+  ['#btn-grooves', 'drum'], ['#btn-guitar', 'guitar'], ['#btn-chords-pads', 'chords'], ['#btn-chordpad', 'chordpad'], ['#btn-tools', 'tools'],
   // Ajustes
   ['.stab[data-tab="audio"]', 'speaker'], ['.stab[data-tab="midi"]', 'midi'], ['.stab[data-tab="themes"]', 'palette'],
   ['.stab[data-tab="library"]', 'folder'], ['.stab[data-tab="account"]', 'user'], ['.stab[data-tab="preflight"]', 'checklist'],

@@ -5,6 +5,7 @@
 // tiempo configurables, nombre de tempo y visualización radial.
 // ─────────────────────────────────────────────────────────────────────────
 
+import { splitLeft, reconnect } from '../audio/splitOut.js';
 import { pushModal } from './modalStack.js';
 import { getClickSounds, loadClickBuffers } from '../stems/clickGenerator.js';
 import { closeButton } from './components.js';
@@ -66,13 +67,17 @@ function tempoName(b) {
 }
 
 // ── Audio ──
-let ctx = null, masterGain = null, buffers = null, loadedSound = null;
+let ctx = null, masterGain = null, buffers = null, loadedSound = null, routingHooked = false;
+// Mismo motor de audio que el resto de LivePads: así sale por el dispositivo elegido en
+// Ajustes y respeta la salida dividida (el click solo por la izquierda, audio/splitOut.js).
+// Antes abría su propio AudioContext y el click salía por los dos lados.
 function ensureCtx() {
   if (!ctx) {
-    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    ctx = window.__livepadsSharedCtx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     masterGain = ctx.createGain();
     masterGain.gain.value = volume;
-    masterGain.connect(ctx.destination);
+    masterGain.connect(splitLeft(ctx));
+    if (!routingHooked) { routingHooked = true; window.addEventListener('livepads:audio-routing', () => { if (masterGain && ctx) reconnect(masterGain, ctx, splitLeft(ctx)); }); }
   }
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   return ctx;
@@ -384,7 +389,10 @@ export function closeMetronomeModal() {
   // Liberar el AudioContext: si quedara vivo consume un hilo de audio del
   // sistema para nada. Los buffers decodificados sobreviven (cache en
   // clickGenerator) y son reutilizables en el próximo contexto.
-  try { if (ctx) { ctx.close(); } } catch (_) {}
+  // El motor de audio es el de toda la app: no se cierra; solo se suelta la salida propia.
+  // (Si no había motor compartido y se abrió uno propio, ese sí se cierra.)
+  try { if (masterGain) masterGain.disconnect(); } catch (_) {}
+  try { if (ctx && ctx !== window.__livepadsSharedCtx) ctx.close(); } catch (_) {}
   ctx = null; masterGain = null;
   if (popModal) { popModal(); popModal = null; }
   overlay.classList.remove('open');

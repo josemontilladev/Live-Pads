@@ -1,2 +1,4 @@
-• Salida dividida sin interfaz: con el botón «L R» del Mezclador (o en Ajustes → Audio), el click, la guía y los avisos al equipo salen solo por la izquierda y toda la música en mono por la derecha. Con un cable en Y desde la salida de auriculares a dos canales de la consola: in-ears por un lado y sala por el otro.
-• Las secuencias con el click a la izquierda se respetan tal cual, también al cambiarles el tono.
+• Nueva herramienta «Acordes»: los 7 acordes del tono de la canción en botones grandes (o con las teclas 1–7). Un joystick añade variaciones (sus4, add9, 7, 7M, sus2, 6, mayor↔menor, bajo en la 3ª) y hay cuatro modos: acorde, rasgueo, arpegio a tempo y drone para la ministración. Suena con los sonidos del piano.
+• Ruedas de pitch bend y modulación junto al piano y en «Acordes», para teclados sin ruedas. La rueda de modulación de tu controlador MIDI también da vibrato.
+• «Acordes» desde el móvil: con el PIN de líder del Companion, el teléfono toca los acordes, mueve el joystick y las ruedas y cambia tono, modo y sonido, con aspecto de app. Mientras, puedes seguir tocando el teclado MIDI.
+• Salida dividida más fiable: el metrónomo de Herramientas y la voz del director también salen solo por la izquierda, y la división se vuelve a aplicar sola si Windows cambia de dispositivo. El botón L R del Mezclador es más discreto.

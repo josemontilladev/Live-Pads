@@ -77,6 +77,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   companionPublishSong: (song) => ipcRenderer.invoke('companion-publish-song', song),
   companionPublishPlaying: (playing) => ipcRenderer.invoke('companion-publish-playing', playing),
   companionPublishLine: (l) => ipcRenderer.invoke('companion-publish-line', l),
+  companionPublishChords: (s) => ipcRenderer.invoke('companion-publish-chords', s),
   companionCue: (cue) => ipcRenderer.invoke('companion-cue', cue),
   companionSetTheme: (t) => ipcRenderer.invoke('companion-set-theme', t),
   companionSetCloud: (o) => ipcRenderer.invoke('companion-set-cloud', o),

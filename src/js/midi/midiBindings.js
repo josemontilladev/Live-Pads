@@ -235,6 +235,8 @@ export function bindMidiHandlers(deps) {
       const isToggle = !!(m && m.action === 'toggle_piano');
       if (!isToggle) {
         if (isCC && data1 === 64) { padsNoteHandler('sustain', 64, data2); return; }
+        // Rueda de modulación del controlador (CC 1): vibrato del piano.
+        if (isCC && data1 === 1 && !m) { padsNoteHandler('mod', 1, data2); return; }
         if (isNoteOn || isNoteOff) {
           const channel = cmd & 0x0f;
           const on = isNoteOn && data2 > 0;

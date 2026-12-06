@@ -160,3 +160,79 @@
 
 /* Sobre rojo o acento el icono va siempre en blanco (también en el tema claro). */
 .gt-play.is-on { color: #fff; }
+
+/* ════════ Acordes (live/chordPad.js) — panel flotante, como la Caja de ritmos ════════
+   7 botones grandes con los acordes del tono, un «joystick» de variaciones y las
+   ruedas de bend y modulación. Sobrio: el color solo marca lo que suena. */
+#chordpad-overlay { position: fixed; inset: 0; z-index: 8650; pointer-events: none; opacity: 0; transition: opacity .18s ease; }
+#chordpad-overlay.open { opacity: 1; }
+#chordpad-overlay[hidden] { display: none; }
+.cp2-panel {
+  --cp-bg: var(--bg-card, #0e1014); --cp-line: color-mix(in srgb, var(--text) 9%, transparent); --cp-dim: color-mix(in srgb, var(--text) 60%, transparent);
+  --cp-key: color-mix(in srgb, var(--text) 8%, var(--bg-card, #0e1014));
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  pointer-events: auto; -webkit-app-region: no-drag;
+  width: min(980px, 96vw); max-height: calc(100vh - 16px); overflow: auto;
+  background: var(--cp-bg); color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); border-radius: 18px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .7); padding: 0 18px 14px; display: flex; flex-direction: column; gap: 14px; font-family: inherit;
+}
+.cp2-head { display: flex; align-items: center; gap: 10px; cursor: move; margin: 0 -18px; padding: 11px 16px 10px; border-bottom: 1px solid var(--cp-line); user-select: none; }
+.cp2-dots { opacity: .45; letter-spacing: -2px; }
+.cp2-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.cp2-sub { flex: 1; min-width: 0; font-size: 11.5px; color: var(--cp-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp2-top { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; }
+.cp2-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cp2-field > span { font-size: 11px; font-weight: 600; color: var(--cp-dim); }
+.cp2-field--sound { flex: 1 1 200px; }
+.cp2-field--sound select { width: 100%; }
+.cp2-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cp2-row select { min-width: 72px; height: 34px; }
+.cp2-check { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text); white-space: nowrap; cursor: pointer; }
+.cp2-seg { height: 34px; }
+.cp2-oct button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--cp-line); background: transparent; color: var(--text); font: 700 15px/1 inherit; cursor: pointer; }
+.cp2-oct b { min-width: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.cp2-sound { height: 34px; }
+
+.cp2-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: stretch; }
+.cp2-chords { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.cp2-chord {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 150px; padding: 12px 6px; border-radius: 14px; border: 1px solid var(--cp-line);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--text) 9%, var(--cp-bg)), var(--cp-key));
+  color: var(--text); font-family: inherit; cursor: pointer; user-select: none; touch-action: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 2px 0 rgba(0, 0, 0, .35);
+  transition: transform .08s ease, background .12s ease, border-color .12s ease;
+}
+.cp2-chord b { font-size: clamp(16px, 2vw, 24px); font-weight: 800; letter-spacing: -.01em; text-align: center; line-height: 1.1; word-break: break-word; }
+.cp2-chord small { font-size: 12px; font-weight: 600; color: var(--cp-dim); }
+.cp2-chord-k { position: absolute; top: 7px; left: 8px; font-size: 10px; font-weight: 700; color: var(--cp-dim); }
+.cp2-chord:hover { border-color: color-mix(in srgb, var(--text) 26%, transparent); }
+.cp2-chord:active, .cp2-chord.is-down { transform: translateY(1px) scale(.99); }
+.cp2-chord.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #111); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.cp2-chord.is-on small, .cp2-chord.is-on .cp2-chord-k { color: inherit; opacity: .75; }
+
+.cp2-side { display: flex; gap: 14px; align-items: stretch; }
+.cp2-joy { position: relative; width: 168px; height: 168px; flex: none; align-self: center; }
+.cp2-joy svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cp2-joy-ring { fill: color-mix(in srgb, var(--text) 5%, transparent); stroke: var(--cp-line); stroke-width: 1.5; }
+.cp2-var {
+  position: absolute; left: calc(50% + var(--x, 0%)); top: calc(50% + var(--y, 0%)); transform: translate(-50%, -50%);
+  min-width: 40px; height: 26px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--cp-line);
+  background: var(--cp-bg); color: var(--text); font: 650 11.5px/1 inherit; font-family: inherit; cursor: pointer; white-space: nowrap;
+}
+.cp2-var:hover { border-color: color-mix(in srgb, var(--text) 30%, transparent); }
+.cp2-var[aria-pressed="true"] { background: var(--text); color: var(--cp-bg); border-color: var(--text); }
+.cp2-var--center { --x: 0%; --y: 0%; height: 46px; min-width: 64px; font-size: 12px; }
+.cp2-wheels .pk-wheels { height: 168px; }
+.cp2-wheels .pkw { width: 30px; }
+
+.cp2-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 2px; }
+.cp2-now { font-size: 12.5px; color: var(--cp-dim); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp2-stop { height: 30px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--cp-line); background: transparent; color: var(--text); font: 600 12px/1 inherit; font-family: inherit; cursor: pointer; }
+:root[data-theme-style="flat"] .cp2-chord.is-on { background: var(--flat-paper, #fff); border-color: var(--flat-paper, #fff); color: var(--flat-ink, #0b1730); }
+:root[data-theme="console"] .cp2-panel { --cp-bg: #0B1730; --cp-line: rgba(255, 255, 255, .16); --cp-key: #10224a; --cp-dim: rgba(255, 255, 255, .72); }
+@media (max-width: 900px) {
+  .cp2-main { grid-template-columns: 1fr; }
+  .cp2-side { justify-content: center; }
+  .cp2-chord { min-height: 110px; }
+}

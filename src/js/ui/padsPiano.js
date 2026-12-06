@@ -3,6 +3,7 @@
 // Stems). Reusa el sonido del sampler (pianoSampler) y responde al controlador
 // MIDI cuando está visible. Mismo look (clases .pk-* / .stems-piano).
 
+import { createWheels } from './pkWheels.js';
 import * as piano from '../stems/pianoSampler.js';
 import { setPadsNoteHandler, getDrumRoute, setDrumRoute, hitGmDrum, currentKit } from '../midi/midiBindings.js';
 import { routeById, splitToGm, drumKeyLabel } from '../midi/drumSplitCore.js';
@@ -30,6 +31,7 @@ const PC_KEY_BY_OFFSET = {};
 for (const [k, off] of Object.entries(KEY_SEMITONE)) PC_KEY_BY_OFFSET[off] = k.toUpperCase();
 const heldKeys = new Map();
 
+let wheels = null;
 let panelEl = null, kbEl = null, octLabel = null;
 let isOpen = false, mounted = false;
 let baseOctave = 3;
@@ -98,9 +100,12 @@ function ensureMounted(onChange) {
       <button class="pk-close ui-close" id="pk-close-pads" type="button" title="Cerrar piano" aria-label="Cerrar piano">✕</button>
     </div>
     <div class="pk-rig-wrap" id="pk-rig-pads"${rigOpen ? '' : ' hidden'}></div>
-    <div class="pk-keys" id="pk-keys-pads"></div>`;
+    <div class="pk-keyrow"><div class="pk-keys" id="pk-keys-pads"></div></div>`;
   document.body.appendChild(panelEl);
   kbEl = panelEl.querySelector('#pk-keys-pads');
+  // Ruedas de bend y modulación junto al teclado (para teclados sin ruedas).
+  wheels = createWheels({ onBend: (v) => piano.setPitchBend(v), onMod: (v) => piano.setModulation(v) });
+  panelEl.querySelector('.pk-keyrow').prepend(wheels.el);
   octLabel = panelEl.querySelector('#pk-oct-label-pads');
 
   panelEl.querySelector('#pk-oct-down-pads').onclick = () => shiftOctave(-1);
@@ -413,7 +418,8 @@ function flash(midi) { highlight(midi, true); setTimeout(() => highlight(midi, f
 // Notas del controlador que midiBindings ya mandó al piano (la batería la toca él).
 function handleMidiNote(type, midi, velocity) {
   if (type === 'sustain') { piano.setSustain(velocity >= 64); return; }
-  if (type === 'bend') { piano.setPitchBend(velocity); return; }
+  if (type === 'bend') { piano.setPitchBend(velocity); wheels?.setBend(velocity); return; }
+  if (type === 'mod') { piano.setModulation(velocity / 127); wheels?.setMod(velocity / 127); return; }
   if (type === 'program') { const s = sounds()[midi]; if (s) selectSound(s.id); return; }
   if (type === 'on') { pianoOn(midi, piano.shapeVelocity(velocity)); highlight(midi, true); }
   else { pianoOff(midi); highlight(midi, false); }

@@ -155,6 +155,7 @@
     document.getElementById('leader-on').hidden = !on;
     document.querySelector('.sheet-row--leader').hidden = on;
     document.body.classList.toggle('has-leader-bar', on);
+    if (!on) { const v = document.getElementById('cpd-view'); if (v) v.hidden = true; }
   }
   document.getElementById('leader-go')?.addEventListener('click', () => {
     const v = (document.getElementById('leader-pin').value || '').trim();
@@ -175,6 +176,143 @@
     if (!b) return;
     send({ type: 'cmd', cmd: 'cue', arg: b.dataset.cue, pin: prefs.pin, name: 'Líder' });
     cuesSheet.hidden = true;
+  });
+
+  // ── «Acordes» (con PIN): tocar los acordes del tono y las ruedas desde el móvil ──
+  // Aspecto de app: teclas de hardware, joystick de variaciones, ruedas y pestañas de modo.
+  const cpd = { state: null, view: document.getElementById('cpd-view') };
+  const cmd = (c, arg) => send({ type: 'cmd', cmd: c, arg: arg == null ? undefined : String(arg), pin: prefs.pin, name: 'Líder' });
+  const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} };
+  const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const DIRS = { n: -90, ne: -45, e: 0, se: 45, s: 90, sw: 135, w: 180, nw: -135 };
+  function cpdRender() {
+    const st = cpd.state; if (!st || !cpd.view) return;
+    document.getElementById('cpd-key').textContent = (st.follow ? 'Canción · ' : '') + st.key + ' ▾';
+    const ks = document.getElementById('cpd-keysel');
+    if (!ks.options.length) ks.innerHTML = '<option value="follow">El de la canción</option>' + KEYS.map((k) => '<option value="' + k + '">' + k + '</option>').join('');
+    const root = String(st.key || '').replace(/m$/, '');
+    ks.value = st.follow ? 'follow' : (KEYS.includes(root) ? root : ks.value);
+    document.querySelectorAll('#cpd-mm [data-mm]').forEach((b) => b.classList.toggle('on', (b.dataset.mm === '1') === !!st.minor));
+    const modes = document.getElementById('cpd-modes');
+    if (!modes.childElementCount) modes.innerHTML = (st.modes || []).map((m) => '<button type="button" data-mode="' + m.id + '">' + esc(m.name) + '</button>').join('');
+    modes.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === st.mode));
+    document.getElementById('cpd-oct').textContent = st.octave > 0 ? '+' + st.octave : String(st.octave);
+    document.getElementById('cpd-bass').setAttribute('aria-checked', st.bass ? 'true' : 'false');
+    const ss = document.getElementById('cpd-sound');
+    const sig = (st.sounds || []).map((x) => x.id).join();
+    if (ss.dataset.sig !== sig) { ss.innerHTML = (st.sounds || []).map((x) => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join(''); ss.dataset.sig = sig; }
+    ss.value = st.sound || '';
+    const ch = document.getElementById('cpd-chords');
+    const names = (st.chords || []).map((c) => c.name + '|' + c.degree).join();
+    if (ch.dataset.sig !== names) {
+      ch.innerHTML = (st.chords || []).map((c, i) => '<button type="button" class="cpd-chord' + (c.name.length > 4 ? ' is-long' : '') + (c.name.length > 6 ? ' is-xlong' : '') + '" data-i="' + i + '"><b>' + esc(c.name) + '</b><small>' + esc(c.degree) + '</small></button>').join('')
+        + '<button type="button" class="cpd-chord cpd-chord--stop" data-stop="1" aria-label="Parar"><b>■</b><small>Parar</small></button>';
+      ch.dataset.sig = names;
+    }
+    ch.querySelectorAll('.cpd-chord').forEach((b) => { if (!b.dataset.held) b.classList.toggle('on', +b.dataset.i === st.playing); });
+    // Joystick: etiquetas alrededor y la variación activa en el centro.
+    const lab = document.getElementById('cpd-joy-labels');
+    if (!lab.childElementCount) lab.innerHTML = (st.variations || []).map((v) => { const a = DIRS[v.dir] * Math.PI / 180; return '<span data-var="' + v.id + '" style="left:' + (50 + Math.cos(a) * 41).toFixed(1) + '%;top:' + (50 + Math.sin(a) * 41).toFixed(1) + '%">' + esc(v.label) + '</span>'; }).join('');
+    lab.querySelectorAll('[data-var]').forEach((x) => x.classList.toggle('on', x.dataset.var === (st.variation || '')));
+    const vNow = (st.variations || []).find((v) => v.id === st.variation);
+    document.getElementById('cpd-var-now').textContent = vNow ? vNow.label : 'Normal';
+    document.getElementById('cpd-joy').classList.toggle('latched', !!st.variation && !cpd.joyDrag);
+    if (!cpd.dragBend) setWheel('cpd-bend', (Number(st.bend) + 1) / 2);
+    if (!cpd.dragMod) setWheel('cpd-mod', Number(st.mod) || 0);
+  }
+  function setWheel(id, pos) { const w = document.getElementById(id); if (w) w.style.setProperty('--pos', Math.max(0, Math.min(1, pos)).toFixed(3)); }
+  const cpdSheet = document.getElementById('cpd-sheet');
+  const openCpdSheet = () => { cpdSheet.hidden = false; };
+  document.getElementById('cpd-btn')?.addEventListener('click', () => { cpd.view.hidden = false; cpdRender(); });
+  document.getElementById('cpd-close')?.addEventListener('click', () => { cpd.view.hidden = true; });
+  document.getElementById('cpd-gear')?.addEventListener('click', openCpdSheet);
+  document.getElementById('cpd-key')?.addEventListener('click', openCpdSheet);
+  cpdSheet?.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) cpdSheet.hidden = true; });
+  document.getElementById('cpd-stop')?.addEventListener('click', () => { cmd('ch-stop'); buzz(20); });
+  document.getElementById('cpd-keysel')?.addEventListener('change', (e) => {
+    const v = e.target.value; const minor = cpd.state && cpd.state.minor;
+    cmd('ch-key', v === 'follow' ? 'follow' : v + (minor ? 'm' : ''));
+  });
+  document.getElementById('cpd-mm')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mm]'); if (!b || !cpd.state) return;
+    cmd('ch-key', String(cpd.state.key || 'C').replace(/m$/, '') + (b.dataset.mm === '1' ? 'm' : ''));
+  });
+  document.getElementById('cpd-modes')?.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { cmd('ch-mode', b.dataset.mode); buzz(8); } });
+  document.querySelector('.cpd-oct')?.addEventListener('click', (e) => { const b = e.target.closest('[data-oct]'); if (b) cmd('ch-oct', b.dataset.oct); });
+  document.getElementById('cpd-bass')?.addEventListener('click', () => cmd('ch-bass', cpd.state && cpd.state.bass ? '0' : '1'));
+  document.getElementById('cpd-sound')?.addEventListener('change', (e) => cmd('ch-sound', e.target.value));
+  // Teclas: suenan mientras el dedo está encima (varios dedos a la vez también).
+  document.getElementById('cpd-chords')?.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.cpd-chord'); if (!b) return;
+    e.preventDefault();
+    if (b.dataset.stop) { cmd('ch-stop'); buzz(20); return; }
+    try { b.setPointerCapture(e.pointerId); } catch (_) {}
+    const i = b.dataset.i;
+    b.dataset.held = '1'; b.classList.add('on');
+    cmd('ch-on', i); buzz(12);
+    const up = () => { b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up); delete b.dataset.held; b.classList.remove('on'); cmd('ch-off', i); };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+  });
+  // Joystick: arrastrar hacia una dirección = esa variación mientras lo mantienes (al soltar
+  // vuelve a «Normal»). Tocar una dirección sin arrastrar la deja fija; tocar el centro la quita.
+  (function joystick() {
+    const joy = document.getElementById('cpd-joy'); if (!joy) return;
+    const knob = document.getElementById('cpd-joy-knob');
+    let cur = null, moved = false, startVar = '';
+    const dirAt = (x, y) => {
+      const r = joy.getBoundingClientRect(); const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy), max = r.width * 0.31;
+      const k = Math.min(1, max / (d || 1));
+      knob.style.setProperty('--jx', (dx * k).toFixed(1) + 'px'); knob.style.setProperty('--jy', (dy * k).toFixed(1) + 'px');
+      if (d < r.width * 0.17) return '';
+      const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      let best = '', bd = 999;
+      for (const v of (cpd.state && cpd.state.variations) || []) { let df = Math.abs(((ang - DIRS[v.dir]) + 540) % 360 - 180); if (df < bd) { bd = df; best = v.id; } }
+      return best;
+    };
+    const set = (v) => { if (v === cur) return; cur = v; cmd('ch-var', v); buzz(6); if (cpd.state) { cpd.state.variation = v; cpdRender(); } };
+    joy.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); try { joy.setPointerCapture(e.pointerId); } catch (_) {}
+      moved = false; startVar = (cpd.state && cpd.state.variation) || ''; cur = startVar;
+      cpd.joyDrag = true; joy.classList.add('drag');
+      const sx = e.clientX, sy = e.clientY;
+      const v0 = dirAt(sx, sy);
+      const move = (ev) => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) moved = true; set(dirAt(ev.clientX, ev.clientY)); };
+      const up = () => {
+        joy.removeEventListener('pointermove', move); joy.removeEventListener('pointerup', up); joy.removeEventListener('pointercancel', up);
+        cpd.joyDrag = false; joy.classList.remove('drag');
+        knob.style.setProperty('--jx', '0px'); knob.style.setProperty('--jy', '0px');
+        if (moved) set('');                                   // como un joystick con muelle
+        else set(v0 === startVar ? '' : v0);                  // toque: fija o quita
+      };
+      joy.addEventListener('pointermove', move); joy.addEventListener('pointerup', up); joy.addEventListener('pointercancel', up);
+    });
+  })();
+  // Ruedas: el bend vuelve al centro al soltar; la modulación se queda. Hasta 25 envíos por segundo.
+  ['cpd-bend', 'cpd-mod'].forEach((id) => {
+    const w = document.getElementById(id); if (!w) return;
+    const bend = id === 'cpd-bend';
+    let last = 0, pending = null;
+    const out = (pos) => {
+      const v = bend ? pos * 2 - 1 : pos;
+      const now = Date.now();
+      if (now - last < 40) { clearTimeout(pending); pending = setTimeout(() => out(pos), 40); return; }
+      last = now; cmd(bend ? 'bend' : 'mod', v.toFixed(3));
+    };
+    const posOf = (y) => { const r = w.getBoundingClientRect(); return Math.max(0, Math.min(1, 1 - (y - r.top) / r.height)); };
+    w.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { w.setPointerCapture(e.pointerId); } catch (_) {}
+      cpd[bend ? 'dragBend' : 'dragMod'] = true; w.classList.add('drag');
+      const p = posOf(e.clientY); setWheel(id, p); out(p);
+      const move = (ev) => { const q = posOf(ev.clientY); setWheel(id, q); out(q); };
+      const up = () => {
+        w.removeEventListener('pointermove', move); w.removeEventListener('pointerup', up); w.removeEventListener('pointercancel', up);
+        cpd[bend ? 'dragBend' : 'dragMod'] = false; w.classList.remove('drag');
+        if (bend) { clearTimeout(pending); setWheel(id, 0.5); cmd('bend', '0'); }
+      };
+      w.addEventListener('pointermove', move); w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
+    });
   });
 
   // ── Toggle chords ──────────────────────────────────────────────────
@@ -394,6 +532,7 @@
     if (msg.type === 'cue') { showCue(msg.text, msg.from); return; }
     if (msg.type === 'line') { lastLineMsg = msg; followLine(); return; }
     if (msg.type === 'stage') { renderStage(msg); return; }
+    if (msg.type === 'chords') { cpd.state = msg; const cb = document.getElementById('cpd-btn'); if (cb) cb.hidden = false; if (!cpd.view.hidden) cpdRender(); return; }
     if (msg.type === 'auth') {
       if (msg.ok) { setLeader(true); }
       else { setLeader(false); if (prefs.pin) { prefs.pin = ''; savePrefs(); showCue('PIN incorrecto', 'Pídelo en el panel del Companion'); } }

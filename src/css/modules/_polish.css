@@ -2880,3 +2880,13 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; }
 :root[data-theme-style="flat"] .mx-split.is-on { background: var(--flat-paper, #fff); border-color: var(--flat-paper, #fff); color: var(--flat-ink, #0b1730); }
 :root[data-theme-style="flat"] .mx-split.is-on .mx-split-lr i { background: rgba(11, 23, 48, .12); }
 @media (max-width: 1700px) { .mx-split-t { display: none; } .mx-split { padding: 0 5px; } }
+/* Botón L R más discreto (pedido 2026-12-06): sin borde ni fondo, solo las dos letras;
+   encendido, las letras toman el acento. El texto largo queda solo en el título. */
+#mixer-bar .mx-split { height: 22px; padding: 0 3px !important; gap: 0; border: 0 !important; background: transparent !important; opacity: .55; }
+#mixer-bar .mx-split:hover { opacity: 1; }
+#mixer-bar .mx-split .mx-split-t { display: none !important; }
+#mixer-bar .mx-split .mx-split-lr { gap: 1px; }
+#mixer-bar .mx-split .mx-split-lr i { width: 13px; height: 14px; border-radius: 3px; font-size: 8.5px; background: color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); }
+#mixer-bar .mx-split.is-on { opacity: 1; color: inherit !important; }
+#mixer-bar .mx-split.is-on .mx-split-lr i { background: var(--accent); color: var(--on-accent, #111); }
+:root[data-theme-style="flat"] #mixer-bar .mx-split.is-on .mx-split-lr i { background: var(--flat-paper, #fff); color: var(--flat-ink, #0b1730); }
