@@ -2823,3 +2823,38 @@ svg.lpi .f { fill: currentColor; stroke: none; }
 .sb-page-head { margin: 0 0 22px; padding-right: 44px; font-size: 26px; font-weight: 600; letter-spacing: -0.035em; color: var(--text); gap: 12px !important; }
 .sb-page-head .lp-ti { width: 38px; height: 38px; border-radius: 12px; }
 .sb-page-head .lp-ti svg { width: 20px; height: 20px; }
+
+/* ═══ Movimiento fino (motionKit.js, dic. 2026) ══════════════════════════════
+   Inspirado en React Bits, hecho con CSS: pastilla que se desliza en los
+   selectores segmentados, resalte que viaja en los desplegables, números que
+   se arrastran y dígitos que ruedan. Sin movimiento si el sistema lo pide. */
+/* Las pastillas (selectores y Pads / Stems / Aprender) con un rebote leve al llegar. */
+.seg-knob:not(.no-anim) { transition: transform .36s cubic-bezier(.34, 1.3, .5, 1), width .36s cubic-bezier(.34, 1.3, .5, 1), height .2s ease, opacity .15s !important; }
+.ws-indicator { transition: transform .34s cubic-bezier(.34, 1.32, .5, 1), width .34s cubic-bezier(.34, 1.32, .5, 1) !important; }
+
+/* Desplegables: una sola capa que viaja bajo la opción señalada. */
+select > .sel-glide {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
+  border-radius: 8px; background: color-mix(in srgb, var(--text) 9%, transparent);
+  opacity: 0;
+  transition: transform .2s cubic-bezier(.3, 1.2, .5, 1), height .2s ease, width .2s ease, opacity .12s ease;
+}
+select > .sel-glide.sel-glide--snap { transition: opacity .12s ease; }
+:root[data-theme-style="flat"] select > .sel-glide { background: rgba(255, 255, 255, .09); }
+:root:root select.has-sel-glide option:is(:hover, :focus-visible),
+:root:root[data-theme-style="flat"] select.has-sel-glide option:is(:hover, :focus-visible) { background: transparent; }
+:root:root select option { position: relative; z-index: 1; }
+
+/* Número que se arrastra (BPM, tono). */
+.is-scrub { cursor: ew-resize; user-select: none; touch-action: none; }
+.is-scrub:hover { text-decoration: underline dotted color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 6px; }
+.is-scrub.is-scrubbing { color: var(--accent) !important; text-decoration: none; }
+body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; }
+
+/* Dígitos que ruedan: cada uno en su caja, sin que el número «baile» de ancho. */
+.roll-num { font-variant-numeric: tabular-nums; overflow: hidden; }
+.roll-num .roll-d { display: inline-block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-knob, .seg-knob:not(.no-anim), .ws-indicator, select > .sel-glide { transition: none !important; }
+}

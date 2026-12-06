@@ -458,3 +458,130 @@
   .ln-player .ln-visual svg { max-height: 140px; }
   .ln-player .ln-keys { height: 128px; }
 }
+
+/* ── Organización (dic. 2026): «Para ti», listas compactas y nivel ──────────
+   Filas en dos columnas en vez de fichas grandes: se ve todo de un vistazo y
+   cada fila lleva su progreso (puntos de nivel o barra de lecciones). El color
+   va solo en el icono y en el progreso. */
+.ln-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.ln-sec-h h3 { margin: 0; font-size: 15px; font-weight: 750; }
+.ln-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 6px; }
+.ln-row {
+  display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; column-gap: 12px;
+  min-height: 60px; padding: 9px 12px; border-radius: 14px; text-align: left;
+  border: 1px solid var(--ln-line); background: var(--ln-card); color: var(--text);
+  font-family: inherit; cursor: pointer; transition: background .14s ease, border-color .14s ease;
+}
+.ln-row:hover { background: color-mix(in srgb, var(--text) 5%, var(--ln-card)); border-color: color-mix(in srgb, var(--c) 45%, var(--ln-line)); }
+.ln-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ln-row.is-mine { border-color: color-mix(in srgb, var(--c) 60%, var(--ln-line)); }
+.ln-row-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
+.ln-row-ic svg { width: 19px; height: 19px; }
+.ln-row.is-done .ln-row-ic { background: color-mix(in srgb, var(--ln-ok) 18%, transparent); color: var(--ln-ok); }
+.ln-row-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ln-row-t b { font-size: 13.5px; font-weight: 650; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ln-row-t small { font-size: 11.5px; color: var(--ln-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ln-row-r { display: inline-flex; align-items: center; gap: 10px; }
+.ln-row-go { color: var(--ln-dim); font-size: 18px; line-height: 1; display: inline-flex; }
+.ln-row-go svg { width: 14px; height: 14px; }
+.ln-row:hover .ln-row-go { color: var(--text); }
+.ln-new { font-style: normal; font-size: 10.5px; font-weight: 650; color: var(--accent); margin-left: 4px; }
+.ln-tag { font-size: 11px; color: var(--ln-dim); }
+/* Niveles de un ejercicio: un punto por nivel. */
+.ln-pips { display: inline-flex; gap: 4px; }
+.ln-pips i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.ln-pips i.is-done { background: var(--c); }
+.ln-pips i.is-now { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+/* Progreso de lecciones o pasos. */
+.ln-mini { display: inline-flex; align-items: center; gap: 8px; }
+.ln-mini > span { width: 64px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.ln-mini > span i { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--accent)); }
+.ln-mini small { min-width: 32px; font-size: 11px; color: var(--ln-dim); font-variant-numeric: tabular-nums; text-align: right; }
+.ln-sec-h .ln-mini { --c: var(--accent); }
+.ln-howto { margin: 0 !important; }
+.ln-foot { margin: 4px 0 0; font-size: 12.5px; color: var(--ln-dim); }
+.ln-link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 650; cursor: pointer; }
+.ln-link:hover { text-decoration: underline; }
+
+/* «Tu ruta»: dónde vas y el paso siguiente, en grande. */
+.ln-cont { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 16%, var(--ln-card)), var(--ln-card) 65%); }
+.ln-cont-h { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.ln-cont-ic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--c); }
+.ln-cont-ic svg { width: 22px; height: 22px; }
+.ln-cont-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ln-cont-t small { font-size: 12px; color: var(--ln-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ln-cont-t b { font-size: 19px; font-weight: 750; }
+.ln-cont-bar { display: flex; align-items: center; gap: 10px; }
+.ln-cont-bar > span { flex: 1; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.ln-cont-bar > span i { display: block; height: 100%; border-radius: 4px; background: var(--c); transition: width .5s ease; }
+.ln-cont-bar small { font-size: 12px; color: var(--ln-dim); white-space: nowrap; }
+.ln-next { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; border-radius: 14px;
+  border: 1px solid var(--ln-line); background: color-mix(in srgb, var(--ln-card) 70%, transparent); color: var(--text); font-family: inherit; text-align: left; cursor: pointer; }
+.ln-next:hover { border-color: color-mix(in srgb, var(--c) 55%, var(--ln-line)); }
+.ln-next-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.ln-next-ic svg { width: 18px; height: 18px; }
+.ln-next .ln-row-t b { font-size: 14.5px; }
+.ln-next-cta { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 999px; background: var(--text); color: var(--bg-main, #000); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.ln-next-cta svg { width: 13px; height: 13px; }
+
+/* Panel lateral: nivel de músico, meta del día y práctica rápida. */
+.ln-lvl { display: flex; flex-direction: column; gap: 8px; }
+.ln-lvl-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.ln-lvl-h > span:first-child { display: flex; flex-direction: column; }
+.ln-lvl-h small { font-size: 12px; color: var(--ln-dim); }
+.ln-lvl-h b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.ln-rank-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px 0 7px; border-radius: 999px; font-size: 12px; font-weight: 650;
+  color: var(--rc); background: color-mix(in srgb, var(--rc) 14%, transparent); }
+.ln-rank-chip svg { width: 14px; height: 14px; }
+.ln-lvl-bar { height: 9px; border-radius: 5px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.ln-lvl-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); transition: width .6s cubic-bezier(.2, .9, .3, 1); }
+.ln-lvl-sub { font-size: 11.5px; color: var(--ln-dim); }
+.ln-hero .ln-me { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+.ln-hero .ln-ring { width: 64px; height: 64px; }
+.ln-hero .ln-ring span { width: 52px; height: 52px; }
+.ln-hero .ln-ring b { font-size: 17px; }
+.ln-me-txt > b { font-size: 14px; font-weight: 700; }
+.ln-quick { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 10px; padding: 11px 14px; border-radius: 14px; border: 0;
+  background: var(--accent); color: var(--on-accent, #111); font-family: inherit; text-align: left; cursor: pointer; transition: filter .14s ease; }
+.ln-quick:hover { filter: brightness(1.06); }
+.ln-quick svg { width: 16px; height: 16px; }
+.ln-quick span { display: flex; flex-direction: column; min-width: 0; }
+.ln-quick b { font-size: 14px; font-weight: 750; }
+.ln-quick small { font-size: 11.5px; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-theme-style="flat"] .ln-quick { background: var(--flat-paper, #fff); color: var(--flat-ink, #0b1730); }
+:root[data-theme-style="flat"] .ln-next-cta { background: var(--flat-paper, #fff); color: var(--flat-ink, #0b1730); }
+/* Ajustes finos del panel y los textos de ayuda. */
+.ln-hero.ln-panel { align-items: stretch; }
+.ln-hero.ln-panel > * { width: 100%; box-sizing: border-box; }
+.ln-quick { width: 100%; }
+p.ln-howto { font-size: 12.5px !important; color: var(--ln-dim); }
+.ln-cont-h .ln-link { font-size: 13px; }
+.ln-foot { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+
+/* ── Alto contraste en listas (dic. 2026) ───────────────────────────────────
+   Las filas se separan claramente del fondo; iconos, progreso y textos
+   secundarios con más contraste (sobre todo en el tema Consola, azul). */
+.ln-row-t small, .ln-mini small { color: color-mix(in srgb, var(--text) 72%, transparent); }
+.ln-row-ic { background: color-mix(in srgb, var(--c) 26%, transparent); color: color-mix(in srgb, var(--c) 80%, #fff); }
+.ln-mini > span, .ln-pips i:not(.is-done):not(.is-now) { background: color-mix(in srgb, var(--text) 20%, transparent); }
+.ln-mini small { color: var(--text); font-weight: 650; }
+:root[data-theme="console"] #workspace-learn {
+  --ln-card: #0B1730;
+  --ln-line: rgba(255, 255, 255, .16);
+  --ln-dim: rgba(255, 255, 255, .78);
+}
+:root[data-theme="console"] #workspace-learn .ln-row { background: #0B1730; border-color: rgba(255, 255, 255, .14); }
+:root[data-theme="console"] #workspace-learn .ln-row:hover { background: #102043; border-color: rgba(255, 255, 255, .34); }
+:root[data-theme="console"] #workspace-learn .ln-row-t b { color: #fff; }
+:root[data-theme="console"] #workspace-learn .ln-row-t small { color: rgba(255, 255, 255, .74); }
+:root[data-theme="console"] #workspace-learn .ln-row-ic { background: color-mix(in srgb, var(--c) 30%, #0B1730); color: color-mix(in srgb, var(--c) 55%, #fff); }
+:root[data-theme="console"] #workspace-learn .ln-mini > span,
+:root[data-theme="console"] #workspace-learn .ln-pips i:not(.is-done):not(.is-now) { background: rgba(255, 255, 255, .22); }
+:root[data-theme="console"] #workspace-learn .ln-mini > span i,
+:root[data-theme="console"] #workspace-learn .ln-pips i.is-done { background: color-mix(in srgb, var(--c) 60%, #fff); }
+:root[data-theme="console"] #workspace-learn .ln-pips i.is-now { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 60%, #fff); }
+:root[data-theme="console"] #workspace-learn .ln-row-go { color: rgba(255, 255, 255, .8); }
+:root[data-theme="console"] #workspace-learn .ln-section > p.ln-sub, :root[data-theme="console"] #workspace-learn .ln-sub { color: rgba(255, 255, 255, .8); }
+:root[data-theme="console"] #workspace-learn .ln-sec-h h3 { color: #fff; }

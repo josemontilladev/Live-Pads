@@ -134,6 +134,19 @@ export function rankProgress(xp) {
   return n === null ? 1 : (xp - r.minXp) / (n.minXp - r.minXp);
 }
 
+// ── Nivel de músico ───────────────────────────────────────────────────────────
+// Un nivel cada vez más largo: el 2 a los 100 XP, el 3 a los 300, el 4 a los 600…
+// (nivel n desde 50·n·(n−1) XP). Una buena sesión da ~100 XP: los primeros niveles
+// llegan enseguida y los siguientes piden constancia.
+export const levelStart = (n) => 50 * n * (n - 1);
+export function musicianLevel(xp) {
+  const x = Math.max(0, Number(xp) || 0);
+  let n = 1;
+  while (levelStart(n + 1) <= x) n++;
+  const from = levelStart(n), to = levelStart(n + 1);
+  return { level: n, xpInLevel: x - from, xpForNext: to - from, toNext: to - x, pct: (x - from) / (to - from) };
+}
+
 // ── Logros ───────────────────────────────────────────────────────────────────
 const masteredAny = (s) => EXERCISES.some((e) => {
   for (let l = 1; l <= e.levels; l++) if (best(s, e.id, l) < UNLOCK_SCORE) return false;
@@ -199,6 +212,8 @@ export function recordSession(state, info, today = new Date()) {
   const prevSessions = sessionsOf(s);
 
   l.best = correct > prevBest ? correct : prevBest;
+  // Lo último que practicó: «Para ti» propone seguir por ahí.
+  s.last = { ex: exerciseId, level, day };
   l.plays = (num(l.plays) ?? 0) + 1;
   s.xp = xpOf(s) + gainedXp;
   s.xpDays ??= {};

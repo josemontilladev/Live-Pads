@@ -9,7 +9,7 @@ import {
 } from '../src/js/learn/answerCheck.js';
 import { nextQuestion, createHistory, SESSION_LENGTH, UNLOCK_SCORE, starsFor, sessionSummary, questionSignature } from '../src/js/learn/session.js';
 import {
-  recordSession, rankOf, nextRank, RANKS, ACHIEVEMENTS, DAILY_GOAL_XP, weekKey, weekXp, weeklyPayload, streak, bestStreak, isUnlocked, xpOf, dayKey,
+  recordSession, rankOf, nextRank, RANKS, ACHIEVEMENTS, DAILY_GOAL_XP, weekKey, weekXp, weeklyPayload, streak, bestStreak, isUnlocked, xpOf, dayKey, musicianLevel, levelStart,
 } from '../src/js/learn/progressStore.js';
 
 const gen = (id, level, seed = 7) => exerciseById(id).gen(makeRng(seed), level);
@@ -515,4 +515,17 @@ test('semana del ranking: lunes y XP semanal', () => {
   const s = { xp: 900, xpDays: { '2026-11-29': 40, '2026-11-30': 50, '2026-12-02': 30, '2026-12-06': 5, '2026-12-07': 99 }, days: ['2026-12-01', '2026-12-02'] };
   assert.equal(weekXp(s, '2026-12-03'), 85);
   assert.deepEqual(weeklyPayload(s, '2026-12-03'), { week: '2026-11-30', weekXp: 85, xp: 900, streak: 2 });
+});
+
+test('nivel de músico: escalones crecientes y lo que falta para el siguiente', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(levelStart), [0, 100, 300, 600, 1000]);
+  assert.equal(musicianLevel(0).level, 1);
+  assert.equal(musicianLevel(99).level, 1);
+  assert.equal(musicianLevel(100).level, 2);
+  const m = musicianLevel(450);
+  assert.equal(m.level, 3); assert.equal(m.toNext, 150); assert.equal(m.xpForNext, 300); assert.ok(Math.abs(m.pct - 0.5) < 1e-9);
+  assert.equal(musicianLevel(-5).level, 1);
+  // La sesión recuerda lo último practicado.
+  const r = recordSession({}, { exerciseId: 'intervalos', group: 'oido', level: 2, correct: 7, total: 10 }, new Date(2026, 11, 5));
+  assert.deepEqual(r.state.last, { ex: 'intervalos', level: 2, day: '2026-12-05' });
 });

@@ -29,7 +29,7 @@ const open = (url) => { try { window.electronAPI?.openExternal ? window.electron
 
 // Iconos de cada tema (trazo, como los de la app).
 let root = null, host = null, dispose = null;
-let tab = ld('livepads.learn.tab', 'paths');
+let tab = ld('livepads.learn.tab', 'today');
 let topic = ld('livepads.learn.topic', '');
 let pathReturn = null;   // 'path:<id>' si el paso abierto viene de una ruta
 let role = ld('livepads.learn.role', '');
@@ -72,7 +72,7 @@ function go(route) {
   if (kind === 'home' && pathReturn) { [kind, a] = pathReturn.split(':'); }
   if (kind === 'home' || kind === 'path') { pathReturn = null; setBackOverride(null); }
   if (kind === 'guide') { const s = new Set(ld(GUIDE_SEEN, [])); s.add(a); sv(GUIDE_SEEN, [...s]); }
-  if (kind === 'path') { pathPage(a); return; }
+  if (kind === 'path') { sv(MY_PATH, a); pathPage(a); return; }
   if (kind === 'home') { if (a) { tab = a; sv('livepads.learn.tab', tab); } home(); return; }
   if (kind === 'ex') { startExercise(a, b ? +b : null); return; }
   if (kind === 'course') { dispose = openCourse(host, a, { go }); return; }
@@ -113,14 +113,6 @@ function pathPage(id) {
   </div>`;
   const sc = host.closest('#workspace-learn'); if (sc) sc.scrollTop = 0;
 }
-function pathsTab() {
-  const st = loadProg();
-  const card = (p) => { const pr = pathProgress(p, st); return book({ go: `path:${p.id}`, color: p.color, icon: pathIcon(p), badge: 'Ruta', title: p.title, cat: `${p.stages.length} etapas`, meta: `${pr.t} pasos`, metaIcon: 'level', desc: p.sub, p: { n: pr.n, t: pr.t }, done: pr.n >= pr.t, cta: pr.n ? (pr.n >= pr.t ? 'Repasar' : 'Continuar') : 'Empezar la ruta' }); };
-  const started = PATHS.filter((p) => { const pr = pathProgress(p, st); return pr.n > 0 && pr.n < pr.t; });
-  return `${shelf('Tus rutas en curso', '', started.map(card))}
-    ${shelf('Elige tu ruta', 'Cursos, ejercicios y guías en orden, pensados para tu lugar en el equipo. Avanzas a tu ritmo y cada paso se marca solo.', PATHS.map(card))}`;
-}
-
 function startExercise(id, lvl) {
   const ex = exerciseById(id);
   if (!ex) { home(); return; }
@@ -157,27 +149,131 @@ function levelPicker(ex) {
 }
 
 // ── Inicio (pestañas) ─────────────────────────────────────────────────────
+// Organización (dic. 2026): «Para ti» de entrada (tu nivel, tu ruta, la práctica
+// de hoy), y listas compactas en dos columnas en vez de fichas grandes, con el
+// progreso en cada fila. Subir de nivel: XP → «Nivel de músico» con su barra.
+const MY_PATH = 'livepads.learn.path';
+
+function exState(st, e) {
+  let cur = 1; for (let l = 1; l <= e.levels; l++) if (P.isUnlocked(st, e.id, l)) cur = l;
+  const passed = Array.from({ length: e.levels }, (_, i) => P.best(st, e.id, i + 1) >= UNLOCK_SCORE).filter(Boolean).length;
+  return { cur, passed, plays: P.exPlays(st, e.id), best: P.best(st, e.id, cur), mastered: passed >= e.levels };
+}
+const pips = (passed, total, cur) => `<span class="ln-pips" title="${passed} de ${total} niveles superados">${Array.from({ length: total }, (_, i) => `<i class="${i < passed ? 'is-done' : i === cur - 1 ? 'is-now' : ''}"></i>`).join('')}</span>`;
+const mini = (n, t) => `<span class="ln-mini" title="${n} de ${t}"><span><i style="width:${t ? Math.round((n / t) * 100) : 0}%"></i></span><small>${n}/${t}</small></span>`;
+const GO_ARROW = '<span class="ln-row-go" aria-hidden="true">›</span>';
+const OUT_ARROW = ic('<path d="M7 17 17 7M8 7h9v9"/>');
+
+/** Fila compacta: icono de color, título y detalle, y a la derecha su progreso. */
+function row(o) {
+  const attr = o.go ? `data-go="${esc(o.go)}"${o.from ? ` data-from="${esc(o.from)}"` : ''}` : `data-url="${esc(o.url)}"`;
+  return `<button type="button" class="ln-row${o.done ? ' is-done' : ''}" ${attr} style="--c:${o.color || 'var(--accent)'}">
+    <span class="ln-row-ic" aria-hidden="true">${o.done ? UI_ICON.check : o.icon}</span>
+    <span class="ln-row-t"><b>${esc(o.title)}${o.isNew ? ' <em class="ln-new">nuevo</em>' : ''}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span>
+    <span class="ln-row-r">${o.right || ''}${o.url ? `<span class="ln-row-go" aria-hidden="true">${OUT_ARROW}</span>` : GO_ARROW}</span>
+  </button>`;
+}
+const rows = (title, sub, items, extra = '') => items.length ? `<section class="ln-section"><div class="ln-sec-h"><h3>${esc(title)}</h3>${extra}</div>${sub ? `<p class="ln-sub">${esc(sub)}</p>` : ''}<div class="ln-rows">${items.join('')}</div></section>` : '';
+
+function exRow(e, st, opts = {}) {
+  const g = GROUPS.find((x) => x.id === e.group);
+  const s = exState(st, e);
+  const lvlName = e.levelNames[s.cur - 1] || '';
+  return row({
+    go: opts.direct ? `ex:${e.id}:${s.cur}` : `ex:${e.id}`, from: opts.from, color: g ? g.color : 'var(--accent)', icon: GROUP_ICON[e.group] || GROUP_ICON.oido,
+    title: e.title, isNew: e.isNew && !s.plays, done: s.mastered,
+    sub: opts.why ? `${opts.why} · nivel ${s.cur}: ${lvlName}` : (s.plays ? `Nivel ${s.cur}: ${lvlName}` : e.subtitle),
+    right: pips(s.passed, e.levels, s.cur),
+  });
+}
+
+/** La ruta que sigue la persona: la elegida o, si no, la que más avanzó. */
+function myPath(st) {
+  const id = ld(MY_PATH, '');
+  const p = PATHS.find((x) => x.id === id);
+  if (p) return p;
+  let best = null, bn = 0;
+  for (const x of PATHS) { const pr = pathProgress(x, st); if (pr.n > bn) { best = x; bn = pr.n; } }
+  return best;
+}
+
+/** Hasta 3 ejercicios para hoy: lo último que practicó, lo que pide su ruta y algo nuevo. */
+function suggestions(st, path) {
+  const out = [], seen = new Set();
+  const add = (e, why) => { if (e && !seen.has(e.id) && !exState(st, e).mastered) { seen.add(e.id); out.push({ e, why }); } };
+  if (st.last && st.last.ex) add(exerciseById(st.last.ex), 'Sigue donde lo dejaste');
+  if (path) for (const s of pathSteps(path, st)) for (const x of s.items) if (!x.done && x.route.startsWith('ex:')) add(exerciseById(x.route.slice(3)), 'De tu ruta');
+  const played = EXERCISES.filter((e) => exState(st, e).plays).sort((a, b) => exState(st, b).plays - exState(st, a).plays);
+  for (const e of played) add(e, 'Te falta superar este nivel');
+  const roleOf = path && { cantante: 'Voz', guitarrista: 'Guitarra', bajista: 'Bajo', baterista: 'Batería', tecladista: 'Teclado', lider: 'Director/a', sonido: 'Sonido' }[path.id];
+  for (const e of EXERCISES) if (!exState(st, e).plays && (!roleOf || (e.roles || []).includes(roleOf))) add(e, 'Para empezar');
+  for (const e of EXERCISES) add(e, 'Para empezar');
+  return out.slice(0, 3);
+}
+
+function todayTab() {
+  const st = loadProg(), path = myPath(st), sug = suggestions(st, path);
+  const today = P.todayXp(st), left = Math.max(0, P.DAILY_GOAL_XP - today);
+  let html = '';
+  // Tu ruta: dónde vas y el paso siguiente, en grande.
+  if (path) {
+    const pr = pathProgress(path, st), stages = pathSteps(path, st);
+    const si = stages.findIndex((s) => s.items.some((x) => !x.done));
+    html += `<section class="ln-cont ln-panel" style="--c:${path.color}">
+      <div class="ln-cont-h"><span class="ln-cont-ic" aria-hidden="true">${pathIcon(path)}</span>
+        <span class="ln-cont-t"><small>Tu ruta${si >= 0 ? ` · etapa ${si + 1} de ${stages.length}: ${esc(stages[si].title)}` : ''}</small><b>${esc(path.title)}</b></span>
+        <button type="button" class="ln-link" data-go="path:${esc(path.id)}">Ver la ruta</button></div>
+      <div class="ln-cont-bar"><span><i style="width:${pr.t ? Math.round((pr.n / pr.t) * 100) : 0}%"></i></span><small>${pr.n} de ${pr.t} pasos</small></div>
+      ${pr.next ? `<button type="button" class="ln-next" data-go="${esc(pr.next.route)}" data-from="path:${esc(path.id)}"><span class="ln-next-ic" aria-hidden="true">${pr.next.icon}</span><span class="ln-row-t"><small>Siguiente paso · ${esc(pr.next.kind)}</small><b>${esc(pr.next.title)}</b></span><span class="ln-next-cta">${UI_ICON.play}${pr.n ? 'Continuar' : 'Empezar'}</span></button>` : '<p class="ln-sub">¡Ruta completada! Elige otra en «Rutas» para seguir subiendo de nivel.</p>'}
+    </section>`;
+  } else {
+    html += rows('Elige tu ruta', 'Dinos tu lugar en el equipo y te armamos el camino: cursos, ejercicios y guías en orden.', PATHS.map((p) => pathRow(p, st)));
+  }
+  html += rows('Práctica de hoy', left ? `Unos 5 minutos cada uno. Te faltan ${left} XP para la meta de hoy.` : '¡Meta de hoy cumplida! Cada sesión extra suma para tu siguiente nivel.',
+    sug.map(({ e, why }) => exRow(e, st, { direct: true, why })));
+  if (path) html += `<p class="ln-foot">¿Otro instrumento o rol? <button type="button" class="ln-link" data-tab="paths">Cambiar de ruta</button></p>`;
+  return html;
+}
+
+function pathRow(p, st) {
+  const pr = pathProgress(p, st);
+  return row({ go: `path:${p.id}`, color: p.color, icon: pathIcon(p), title: p.title, done: pr.t && pr.n >= pr.t,
+    sub: pr.n && pr.next ? `Siguiente: ${pr.next.title}` : p.sub, right: mini(pr.n, pr.t) });
+}
+
+function pathsTab() {
+  const st = loadProg(), mine = ld(MY_PATH, '');
+  return rows('Rutas por rol', 'Cursos, ejercicios y guías en orden para tu lugar en el equipo. Cada paso se marca solo al hacerlo.',
+    PATHS.map((p) => pathRow(p, st).replace('class="ln-row', `class="ln-row${p.id === mine ? ' is-mine' : ''}`)));
+}
+
+// ── Inicio: panel lateral (nivel, meta del día, racha y logros) ───────────
 function hero() {
-  const st = loadProg(), xp = P.xpOf(st), today = P.todayXp(st), rank = P.rankOf(xp), next = P.nextRank(xp);
+  const st = loadProg(), xp = P.xpOf(st), today = P.todayXp(st), rank = P.rankOf(xp), lv = P.musicianLevel(xp);
   const goal = Math.min(100, (today / P.DAILY_GOAL_XP) * 100);
-  const got = P.achievementsOf(st);   // { id: fecha }
+  const got = P.achievementsOf(st);
   const ach = P.ACHIEVEMENTS.filter((a) => got[a.id]);
-  // Panel de progreso (columna izquierda): anillo con la meta del día y las cifras.
+  const nextAch = P.ACHIEVEMENTS.find((a) => !got[a.id]);
+  const sug = suggestions(st, myPath(st))[0];
   return `<div class="ln-hero ln-panel">
-    <div class="ln-me">
-      <div class="ln-ring" style="--p:${goal}" role="img" aria-label="Hoy ${today} de ${P.DAILY_GOAL_XP} XP"><span><b>${today}</b><small>de ${P.DAILY_GOAL_XP} XP</small></span></div>
-      <div class="ln-me-txt"><h2>Aprender</h2><p>${today >= P.DAILY_GOAL_XP ? '¡Meta del día cumplida! Sigue si quieres.' : 'Una sesión de 10 preguntas son unos 5 minutos.'}</p></div>
+    <div class="ln-lvl">
+      <div class="ln-lvl-h"><span><small>Tu nivel</small><b>Nivel <span class="ln-xp-n">${lv.level}</span></b></span><span class="ln-rank-chip" style="--rc:${rank.color}" title="Rango por XP total">${SI.medal}${esc(rank.name)}</span></div>
+      <div class="ln-lvl-bar" role="img" aria-label="${lv.xpInLevel} de ${lv.xpForNext} XP del nivel ${lv.level}"><i style="width:${Math.round(lv.pct * 100)}%"></i></div>
+      <small class="ln-lvl-sub">${lv.toNext} XP para el nivel ${lv.level + 1} · ${xp} XP en total</small>
     </div>
+    <div class="ln-me">
+      <div class="ln-ring" style="--p:${goal}" role="img" aria-label="Hoy ${today} de ${P.DAILY_GOAL_XP} XP"><span><b>${today}</b><small>de ${P.DAILY_GOAL_XP}</small></span></div>
+      <div class="ln-me-txt"><b>Meta de hoy</b><p>${today >= P.DAILY_GOAL_XP ? '¡Cumplida! Sigue si quieres.' : 'Una sesión buena (~5 min) la cumple.'}</p></div>
+    </div>
+    ${sug ? `<button type="button" class="ln-quick" data-go="ex:${esc(sug.e.id)}:${exState(st, sug.e).cur}">${UI_ICON.play}<span><b>Práctica rápida</b><small>${esc(sug.e.title)} · 5 min</small></span></button>` : ''}
     <div class="ln-stats">
       <div class="ln-stat"><span class="ln-stat-ic" style="--ic:#f97316" aria-hidden="true">${SI.flame}</span><span><b>${P.streak(st)}</b><small>días seguidos</small></span></div>
-      <div class="ln-stat"><span class="ln-stat-ic" style="--ic:${rank.color}" aria-hidden="true">${SI.medal}</span><span><b style="color:${rank.color}">${esc(rank.name)}</b><small>${next ? `${next.minXp - xp} XP para ${esc(next.name)}` : 'rango máximo'}</small></span></div>
-      <div class="ln-stat"><span class="ln-stat-ic" style="--ic:#eab308" aria-hidden="true">${SI.star}</span><span><b>${xp}</b><small>XP en total</small></span></div>
-      <div class="ln-stat" title="${esc(ach.map((a) => a.title).join(' · '))}"><span class="ln-stat-ic" style="--ic:#f59e0b" aria-hidden="true">${SI.trophy}</span><span><b>${ach.length}</b><small>de ${P.ACHIEVEMENTS.length} logros</small></span></div>
+      <div class="ln-stat" title="${esc(ach.map((a) => a.title).join(' · '))}"><span class="ln-stat-ic" style="--ic:#f59e0b" aria-hidden="true">${SI.trophy}</span><span><b>${ach.length}/${P.ACHIEVEMENTS.length}</b><small>${nextAch ? `Próximo: ${esc(nextAch.title)}` : 'logros'}</small></span></div>
     </div>
-    <div class="ln-goal" aria-hidden="true"><i style="width:${goal}%"></i></div>
   </div>
   <div class="ln-board-team ln-panel" data-ref="board"></div>`;
 }
+
 async function paintBoard() {
   const el = root && root.querySelector('[data-ref="board"]');
   if (!el) return;
@@ -196,69 +292,41 @@ const SI = {
   star: ic('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
   trophy: ic('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
 };
-// ── Fichas de librería (portada + datos + botón), como un catálogo de cursos ──
-// La portada se dibuja aquí (degradado del color del tema, icono grande y título):
-// no hay imágenes que descargar y funciona sin conexión.
-const MI = {
-  clock: ic('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>'),
-  book: ic('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/>'),
-  level: ic('<path d="M4 20V14M10 20V9M16 20V4"/>'),
-  open: ic('<path d="M7 17 17 7M8 7h9v9"/>'),
-};
-function book(o) {
-  const attr = o.go ? `data-go="${esc(o.go)}"` : `data-url="${esc(o.url)}"`;
-  const pct = o.p && o.p.t ? Math.round((o.p.n / o.p.t) * 100) : 0;
-  return `<button type="button" class="ln-book${o.done ? ' is-done' : ''}" ${attr} style="--c:${o.color}">
-    <span class="ln-cover" aria-hidden="true"><span class="ln-cover-txt"><em>${esc(o.badge)}</em><b>${esc(o.cover || o.title)}</b></span><span class="ln-cover-ic">${o.icon}</span></span>
-    <span class="ln-book-title">${esc(o.title)}${o.isNew ? ' <em class="ln-ex-new">nuevo</em>' : ''}</span>
-    <span class="ln-book-meta"><span class="ln-book-cat">${esc(o.cat)}</span>${o.meta ? `<span class="ln-book-time">${MI[o.metaIcon || 'clock']}${esc(o.meta)}</span>` : ''}</span>
-    ${o.desc ? `<span class="ln-book-desc">${esc(o.desc)}</span>` : ''}
-    ${o.p ? `<span class="ln-book-prog" title="${pct} %"><i style="width:${pct}%"></i></span>` : ''}
-    <span class="ln-book-cta">${esc(o.cta || 'Acceder')}${o.url ? MI.open : ''}</span>
-  </button>`;
-}
-const shelf = (title, sub, cards) => cards.length ? `<section class="ln-section"><h3>${esc(title)}</h3>${sub ? `<p class="ln-sub">${esc(sub)}</p>` : ''}<div class="ln-shelf">${cards.join('')}</div></section>` : '';
 
 function exercisesTab() {
   const st = loadProg();
   const list = role ? EXERCISES.filter((e) => (e.roles || []).includes(role)) : EXERCISES;
-  const card = (e) => {
-    let lvl = 1; for (let l = 1; l <= e.levels; l++) if (P.isUnlocked(st, e.id, l)) lvl = l;
-    const b = P.best(st, e.id, lvl), plays = P.exPlays(st, e.id);
-    const g = GROUPS.find((x) => x.id === e.group);
-    const stars = starsFor(b);
-    return book({
-      go: `ex:${e.id}`, color: g ? g.color : 'var(--accent)', icon: GROUP_ICON[e.group] || GROUP_ICON.oido,
-      badge: e.isNew ? 'Nuevo' : 'Ejercicio', title: e.title, isNew: e.isNew, cat: g ? g.title : 'Ejercicio',
-      meta: `Nivel ${lvl} de ${e.levels}${plays ? ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}`, metaIcon: 'level',
-      desc: e.subtitle, p: { n: lvl - 1 + (plays && b >= 8 ? 1 : 0), t: e.levels }, cta: plays ? 'Continuar' : 'Practicar',
-    });
-  };
-  return `<div class="ln-chips"><button type="button" class="ln-chip${!role ? ' is-on' : ''}" data-role="">Todos</button>${ROLES.map((r) => `<button type="button" class="ln-chip${role === r ? ' is-on' : ''}" data-role="${esc(r)}">${esc(r)}</button>`).join('')}
-      <span style="flex:1"></span><button type="button" class="ln-chip" data-act="latin" title="Cómo se nombran las notas">${getLatinNames() ? 'Do Re Mi' : 'C D E'}</button></div>
-    ${GROUPS.map((g) => shelf(g.title, g.subtitle || '', list.filter((e) => e.group === g.id).map(card))).join('')}`;
+  const chips = `<div class="ln-chips"><button type="button" class="ln-chip${!role ? ' is-on' : ''}" data-role="">Todos</button>${ROLES.map((r) => `<button type="button" class="ln-chip${role === r ? ' is-on' : ''}" data-role="${esc(r)}">${esc(r)}</button>`).join('')}
+      <span style="flex:1"></span><button type="button" class="ln-chip" data-act="latin" title="Cómo se nombran las notas">${getLatinNames() ? 'Do Re Mi' : 'C D E'}</button></div>`;
+  return `${chips}
+    <p class="ln-sub ln-howto">Cada ejercicio tiene niveles: acierta ${UNLOCK_SCORE} de ${SESSION_LENGTH} para abrir el siguiente. Los puntos muestran los que llevas.</p>
+    ${GROUPS.map((g) => {
+      const items = list.filter((e) => e.group === g.id);
+      const done = items.reduce((a, e) => a + exState(st, e).passed, 0), tot = items.reduce((a, e) => a + e.levels, 0);
+      return rows(g.title, g.subtitle || '', items.map((e) => exRow(e, st)), items.length ? mini(done, tot) : '');
+    }).join('')}`;
 }
 
 function coursesTab() {
   const VID = ic('<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>'), TXT = ic('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>');
-  const icard = (c) => { const p = icourseProgress(c); return book({ go: `icourse:${c.id}`, color: c.color, icon: icourseIcon(c), badge: 'Curso interactivo', title: c.title, cat: 'Lectura musical', meta: `${p.t} lecciones`, metaIcon: 'book', desc: c.subtitle, p, done: p.t && p.n >= p.t, cta: p.n ? (p.n >= p.t ? 'Repasar' : 'Continuar') : 'Acceder al curso' }); };
-  const card = (c) => { const n = courseProgress(c), t = c.lessons.length; return book({ go: `course:${c.id}`, color: hueOf(c.id), icon: c.kind === 'video' ? VID : TXT, badge: c.kind === 'video' ? 'Curso en vídeo' : 'Práctica', title: c.title, cat: c.category || (c.kind === 'video' ? 'Vídeo' : 'Práctica'), meta: `${t} lecciones${c.level ? ' · ' + c.level : ''}`, metaIcon: 'book', desc: c.description, p: { n, t }, done: t && n >= t, cta: n ? (n >= t ? 'Repasar' : 'Continuar') : 'Acceder al curso' }); };
+  const irow = (c) => { const p = icourseProgress(c); return row({ go: `icourse:${c.id}`, color: c.color, icon: icourseIcon(c), title: c.title, sub: c.subtitle, done: p.t && p.n >= p.t, right: mini(p.n, p.t) }); };
+  const crow = (c) => { const n = courseProgress(c), t = c.lessons.length; return row({ go: `course:${c.id}`, color: hueOf(c.id), icon: c.kind === 'video' ? VID : TXT, title: c.title, sub: `${c.kind === 'video' ? 'Vídeo' : 'Práctica'}${c.level ? ' · ' + c.level : ''} · ${c.description || ''}`, done: t && n >= t, right: mini(n, t) }); };
   const vids = COURSES.filter((c) => c.kind === 'video' && c.id !== 'v-biblioteca'), texts = COURSES.filter((c) => c.kind === 'text');
   const cats = [...new Set(texts.map((c) => c.category))];
-  const started = COURSES.filter((c) => { const n = courseProgress(c); return n > 0 && n < c.lessons.length; });
+  const started = [...ICOURSES.filter((c) => { const p = icourseProgress(c); return p.n > 0 && p.n < p.t; }).map(irow), ...COURSES.filter((c) => { const n = courseProgress(c); return n > 0 && n < c.lessons.length; }).map(crow)];
   const chips = `<div class="ln-chips"><button type="button" class="ln-chip${!topic ? ' is-on' : ''}" data-topic="">Todos</button>${TOPICS.map((t) => `<button type="button" class="ln-chip${topic === t ? ' is-on' : ''}" data-topic="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
   if (topic) {
     const has = (id) => (COURSE_TOPICS[id] || []).includes(topic);
     const paths = PATHS.filter((p) => p.stages.some((s) => s.steps.some((r) => { const [k, id] = r.split(':'); return (k === 'course' || k === 'icourse') && has(id); })));
     return `${chips}
-      ${shelf(`Cursos de ${topic}`, '', [...ICOURSES.filter((c) => has(c.id)).map(icard), ...COURSES.filter((c) => c.id !== 'v-biblioteca' && has(c.id)).map(card)])}
-      ${shelf('Rutas con estos cursos', '', paths.map((p) => book({ go: `path:${p.id}`, color: p.color, icon: pathIcon(p), badge: 'Ruta', title: p.title, cat: 'Ruta de aprendizaje', desc: p.sub, cta: 'Ver la ruta' })))}`;
+      ${rows(`Cursos de ${topic}`, '', [...ICOURSES.filter((c) => has(c.id)).map(irow), ...COURSES.filter((c) => c.id !== 'v-biblioteca' && has(c.id)).map(crow)])}
+      ${rows('Rutas con estos cursos', '', paths.map((p) => pathRow(p, loadProg())))}`;
   }
   return `${chips}
-    ${shelf('Continuar aprendiendo', '', started.map(card))}
-    ${shelf('Aprende a leer música', 'Cursos interactivos paso a paso: escuchas, respondes y practicas.', ICOURSES.map(icard))}
-    ${shelf('Cursos en vídeo', 'Lecciones de YouTube seleccionadas, con repaso, reflexión y práctica.', vids.map(card))}
-    ${cats.map((cat) => shelf(`${cat} · práctica`, '', texts.filter((c) => c.category === cat).map(card))).join('')}`;
+    ${rows('Continuar', '', started)}
+    ${rows('Aprende a leer música', 'Interactivos: escuchas, respondes y practicas.', ICOURSES.map(irow))}
+    ${rows('Cursos en vídeo', 'Lecciones seleccionadas, con repaso, reflexión y práctica.', vids.map(crow))}
+    ${cats.map((cat) => rows(cat, '', texts.filter((c) => c.category === cat).map(crow))).join('')}`;
 }
 
 function resourcesTab() {
@@ -269,17 +337,18 @@ function resourcesTab() {
   const KIND = { web: 'Artículo', pdf: 'PDF', playlist: 'Lista de YouTube' };
   const CHECK = ic('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>');
   const BIBLE = ic('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>');
+  const seen = new Set(ld(GUIDE_SEEN, []));
   const guides = [
-    book({ go: 'guide:campo', color: '#7c3aed', icon: GROUP_ICON.acordes, badge: 'Guía interactiva', title: 'Campo armónico', cat: 'Armonía', meta: 'Para escuchar', metaIcon: 'book', desc: 'Los 7 acordes de cada tono y las progresiones más usadas, para escucharlas.', cta: 'Abrir guía' }),
-    book({ go: 'guide:checklists', color: '#16a34a', icon: CHECK, badge: 'Guía interactiva', title: 'Listas de verificación', cat: 'Organización', meta: 'Ensayo y domingo', metaIcon: 'book', desc: 'Antes del ensayo, del domingo y del sonido: que no se olvide nada.', cta: 'Abrir guía' }),
-    book({ go: 'guide:versiculos', color: '#ca8a04', icon: BIBLE, badge: 'Guía interactiva', title: 'Adoración en la Biblia', cat: 'Devocional', meta: 'Versículos', metaIcon: 'book', desc: 'Versículos para el corazón del adorador, con su aplicación.', cta: 'Abrir guía' }),
+    row({ go: 'guide:campo', color: '#7c3aed', icon: GROUP_ICON.acordes, title: 'Campo armónico', sub: 'Los 7 acordes de cada tono y las progresiones más usadas, para escucharlas.', right: seen.has('campo') ? '<small class="ln-tag">Abierta</small>' : '' }),
+    row({ go: 'guide:checklists', color: '#16a34a', icon: CHECK, title: 'Listas de verificación', sub: 'Antes del ensayo, del domingo y del sonido: que no se olvide nada.', right: seen.has('checklists') ? '<small class="ln-tag">Abierta</small>' : '' }),
+    row({ go: 'guide:versiculos', color: '#ca8a04', icon: BIBLE, title: 'Adoración en la Biblia', sub: 'Versículos para el corazón del adorador, con su aplicación.', right: seen.has('versiculos') ? '<small class="ln-tag">Abierta</small>' : '' }),
   ];
-  const toolCards = tools.map(([id, t, grp, d]) => book({ go: `tool:${id}`, color: hueOf(id), icon: GROUP_ICON[grp], badge: 'Herramienta', title: t, cat: 'Se abre en Pads', desc: d, cta: 'Abrir' }));
-  const linkCards = links.map((l) => book({ url: l.url, color: '#0891b2', icon: DOC_ICON, badge: 'Gratis', title: l.title, cat: 'Libro o guía', desc: l.desc || l.label, cta: 'Abrir' }));
-  return `${shelf('Guías interactivas', '', guides)}
-    ${shelf('Herramientas', '', toolCards)}
-    ${shelf('Libros y guías gratuitas', '', linkCards)}
-    ${RES_CATEGORIES.map((cat) => shelf(cat, '', LIBRARY.filter((x) => x.category === cat).map((x) => book({ url: x.url, color: x.kind === 'playlist' ? '#dc2626' : x.kind === 'pdf' ? '#ea580c' : hueOf(x.title), icon: x.kind === 'playlist' ? PLAY_ICON : DOC_ICON, badge: KIND[x.kind] || 'Recurso', title: x.title, cat: KIND[x.kind] || 'Recurso', meta: x.author || '', metaIcon: 'book', desc: x.desc || '', cta: 'Abrir' })))).join('')}
+  const toolRows = tools.map(([id, t, grp, d]) => row({ go: `tool:${id}`, color: hueOf(id), icon: GROUP_ICON[grp], title: t, sub: `${d} · se abre en Pads` }));
+  const linkRows = links.map((l) => row({ url: l.url, color: '#0891b2', icon: DOC_ICON, title: l.title, sub: `Gratis · ${l.desc || l.label}` }));
+  return `${rows('Guías interactivas', '', guides)}
+    ${rows('Herramientas', '', toolRows)}
+    ${rows('Libros y guías gratuitas', '', linkRows)}
+    ${RES_CATEGORIES.map((cat) => rows(cat, '', LIBRARY.filter((x) => x.category === cat).map((x) => row({ url: x.url, color: x.kind === 'playlist' ? '#dc2626' : x.kind === 'pdf' ? '#ea580c' : hueOf(x.title), icon: x.kind === 'playlist' ? PLAY_ICON : DOC_ICON, title: x.title, sub: [KIND[x.kind] || 'Recurso', x.author, x.desc].filter(Boolean).join(' · ') })))).join('')}
     ${chans.length ? `<section class="ln-section"><h3>Canales para seguir</h3><div class="ln-chips">${chans.map((c) => `<button type="button" class="ln-chip" data-url="https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}">${UI_ICON.youtube}${esc(c.name)}</button>`).join('')}</div></section>` : ''}`;
 }
 
@@ -289,8 +358,8 @@ function home() {
   host.innerHTML = `<div class="ln-home">
     <aside class="ln-side">${hero()}</aside>
     <div class="ln-main">
-      <div class="ln-tabs" role="tablist">${[['paths', 'Rutas'], ['exercises', 'Ejercicios'], ['courses', 'Cursos'], ['resources', 'Recursos']].map(([k, l]) => `<button type="button" role="tab" class="ln-tab${tab === k ? ' is-on' : ''}" data-tab="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>
-      <div class="ln-tabbody">${tab === 'paths' ? pathsTab() : tab === 'courses' ? coursesTab() : tab === 'resources' ? resourcesTab() : exercisesTab()}</div>
+      <div class="ln-tabs" role="tablist">${[['today', 'Para ti'], ['paths', 'Rutas'], ['exercises', 'Ejercicios'], ['courses', 'Cursos'], ['resources', 'Recursos']].map(([k, l]) => `<button type="button" role="tab" class="ln-tab${tab === k ? ' is-on' : ''}" data-tab="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>
+      <div class="ln-tabbody">${tab === 'today' ? todayTab() : tab === 'paths' ? pathsTab() : tab === 'courses' ? coursesTab() : tab === 'resources' ? resourcesTab() : exercisesTab()}</div>
     </div>
   </div>`;
   paintBoard();
