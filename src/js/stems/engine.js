@@ -12,6 +12,7 @@
 import { SoundTouchNode } from '../../vendor/soundtouch-worklet/SoundTouchNode.js';
 import { audioLatencyHint, registerAudioContext } from '../audio/dropoutMonitor.js';
 import { forceStereoOutput } from '../audio/stereoOut.js';
+import { splitActive, splitLeft, splitRight, reconnect } from '../audio/splitOut.js';
 
 let ctx = null;
 let masterGain = null;
@@ -96,7 +97,7 @@ function ensureCtx() {
     masterAnalyser.smoothingTimeConstant = 0.3;
     analyserBuf = new Float32Array(masterAnalyser.fftSize);
     masterGain.connect(masterAnalyser);
-    masterAnalyser.connect(ctx.destination);
+    masterAnalyser.connect(splitRight(ctx));
     return ctx;
   }
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -120,7 +121,7 @@ function ensureCtx() {
   masterAnalyser.smoothingTimeConstant = 0.3;
   analyserBuf = new Float32Array(masterAnalyser.fftSize);
   masterGain.connect(masterAnalyser);
-  masterAnalyser.connect(ctx.destination);
+  masterAnalyser.connect(splitRight(ctx));
   return ctx;
 }
 
@@ -187,6 +188,9 @@ function ensureAltBus() {
   mg.connect(ctx.destination);
   return altBus;
 }
+// Click y guía: por 3-4 (interfaz de 4 salidas), al canal izquierdo (salida dividida,
+// audio/splitOut.js) o con el resto de la mezcla.
+const guideDest = () => (altOn ? ensureAltBus() : splitActive(ctx) ? splitLeft(ctx) : masterGain);
 export function setGuideToAltOutput(on) {
   ensureCtx();
   altOn = !!on && ctx.destination.channelCount >= 4;
@@ -194,8 +198,10 @@ export function setGuideToAltOutput(on) {
     if (!isGuideKind(t.kind)) continue;
     try { t.panNode.disconnect(masterGain); } catch (_) {}
     if (altBus) { try { t.panNode.disconnect(altBus); } catch (_) {} }
-    t.panNode.connect(altOn ? ensureAltBus() : masterGain);
+    reconnect(t.panNode, ctx, guideDest());
   }
+  // La mezcla: al canal derecho (salida dividida) o a la salida normal.
+  reconnect(rateComp || masterAnalyser, ctx, splitRight(ctx));
   return altOn;
 }
 export function setMasterVolume(v) {
@@ -329,7 +335,7 @@ export async function addTrack({ id, name, arrayBuffer, audioBuffer, kind, offse
   const panNode = ctx.createStereoPanner();
   panNode.pan.value = 0;
   gainNode.connect(panNode);
-  panNode.connect(altOn && isGuideKind(kind) ? ensureAltBus() : masterGain);
+  panNode.connect(isGuideKind(kind) ? guideDest() : masterGain);
   // Tap post-fader/pan para el VU por pista (no altera el audio: el analyser es
   // solo una derivación de lectura). fftSize chico = barato con muchas pistas.
   const meterAnalyser = ctx.createAnalyser();
@@ -680,7 +686,7 @@ async function routeRateCompensation() {
   if (rateComp) { try { rateComp.disconnect(); } catch (_) {} }
   if (!needed) {
     rateComp = null;
-    masterAnalyser.connect(ctx.destination);
+    masterAnalyser.connect(splitRight(ctx));
     return;
   }
   if (!rateComp) {
@@ -690,12 +696,12 @@ async function routeRateCompensation() {
     } catch (_) { rateComp = null; }
   }
   if (!rateComp) {                      // sin worklet: velocidad sí, tono no
-    masterAnalyser.connect(ctx.destination);
+    masterAnalyser.connect(splitRight(ctx));
     return;
   }
   try { rateComp.pitchSemitones.value = -12 * Math.log2(playbackRate); } catch (_) {}
   masterAnalyser.connect(rateComp);
-  rateComp.connect(ctx.destination);
+  rateComp.connect(splitRight(ctx));
 }
 
 // Cambia la velocidad (0.25×–2×) preservando la posición del playhead. Si

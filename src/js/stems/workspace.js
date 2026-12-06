@@ -10,7 +10,7 @@ import { estimateDecodedBytes, decodedBytesOfSeconds, memoryRisk } from './memor
 registerPlayingProbe(() => engine.isCurrentlyPlaying());
 // Click y guía por las salidas 3-4 cuando se activa en Ajustes → Audio.
 window.addEventListener('livepads:audio-routing', (e) => { try { engine.setGuideToAltOutput(!!(e.detail && e.detail.alt)); } catch (_) {} });
-try { if (localStorage.getItem('livepads-click-alt') === '1') engine.setGuideToAltOutput(true); } catch (_) {}
+try { if (localStorage.getItem('livepads-click-alt') === '1' || localStorage.getItem('livepads-split-lr') === '1') engine.setGuideToAltOutput(localStorage.getItem('livepads-click-alt') === '1'); } catch (_) {}
 import * as projectStore from './projectStore.js';
 import { exportMix } from './exporter.js';
 import { captureScene, sceneMarkerAt, sceneChanges, sceneSummary, buildTemplate, applyTemplate } from './mixScenesCore.js';

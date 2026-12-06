@@ -2858,3 +2858,25 @@ body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; }
 @media (prefers-reduced-motion: reduce) {
   .seg-knob, .seg-knob:not(.no-anim), .ws-indicator, select > .sel-glide { transition: none !important; }
 }
+
+/* ── Mezclador: salida dividida (audio/splitOut.js) a mano ──────────────────
+   Click y guía por la izquierda, música en mono por la derecha: para la salida
+   de auriculares con un cable en Y hacia dos canales de la consola. */
+.mx-split {
+  flex: none; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px 0 6px;
+  border-radius: 999px; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  background: transparent; color: color-mix(in srgb, var(--text) 80%, transparent);
+  font: 600 11.5px/1 inherit; font-family: inherit; white-space: nowrap; cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.mx-split:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 32%, transparent); }
+.mx-split-lr { display: inline-flex; gap: 2px; }
+.mx-split-lr i { width: 16px; height: 16px; border-radius: 5px; display: grid; place-items: center; font: 700 9.5px/1 inherit; font-style: normal;
+  background: color-mix(in srgb, var(--text) 12%, transparent); }
+.mx-split.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #111); }
+.mx-split.is-on .mx-split-lr i { background: color-mix(in srgb, var(--on-accent, #111) 16%, transparent); }
+.mx-split:disabled { opacity: .4; cursor: default; }
+:root[data-theme-style="flat"] .mx-split { border-color: rgba(255, 255, 255, .28); color: var(--flat-text, #fff); }
+:root[data-theme-style="flat"] .mx-split.is-on { background: var(--flat-paper, #fff); border-color: var(--flat-paper, #fff); color: var(--flat-ink, #0b1730); }
+:root[data-theme-style="flat"] .mx-split.is-on .mx-split-lr i { background: rgba(11, 23, 48, .12); }
+@media (max-width: 1700px) { .mx-split-t { display: none; } .mx-split { padding: 0 5px; } }

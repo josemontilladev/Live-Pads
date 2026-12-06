@@ -1,5 +1,2 @@
-• Aprender más fácil: nueva pestaña «Para ti» con tu nivel, tu ruta y el paso siguiente, y la práctica de hoy ya elegida. «Práctica rápida» empieza una sesión de 5 minutos con un clic.
-• Niveles de músico: tu XP te sube de nivel (Nivel 1, 2, 3…) con una barra que muestra cuánto falta para el siguiente.
-• Ejercicios, cursos, rutas y recursos en listas compactas: se ve todo de un vistazo y cada fila muestra su progreso (un punto por nivel superado o las lecciones hechas).
-• Movimiento más fino: los interruptores llegan con un rebote suave, el resalte de los desplegables viaja de una opción a otra y los números del BPM y del tono ruedan al cambiar.
-• Arrastra el número del BPM o del tono para cambiarlo, como en un DAW (Mayús para ir más fino). Un clic sigue abriendo la edición.
+• Salida dividida sin interfaz: con el botón «L R» del Mezclador (o en Ajustes → Audio), el click, la guía y los avisos al equipo salen solo por la izquierda y toda la música en mono por la derecha. Con un cable en Y desde la salida de auriculares a dos canales de la consola: in-ears por un lado y sala por el otro.
+• Las secuencias con el click a la izquierda se respetan tal cual, también al cambiarles el tono.

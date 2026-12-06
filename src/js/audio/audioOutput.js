@@ -15,6 +15,8 @@
 // Stems enruta sus pistas de click/guía escuchando el evento 'livepads:audio-routing'.
 
 import { forceStereoOutput } from './stereoOut.js';
+import { getSplitLR, saveSplitLR, splitLeft, splitActive } from './splitOut.js';
+import { rerouteMainBuses } from './mainBus.js';
 
 const LS_OUT = 'livepads-audio-out';       // { id, label }
 const LS_ALT = 'livepads-click-alt';       // '1' = click y guía por 3-4
@@ -66,7 +68,7 @@ function routePadsClick(engine, alt) {
     }
     lim.connect(engine._clickAlt);
   } else {
-    lim.connect(ctx.destination);
+    lim.connect(splitLeft(ctx));   // salida dividida: el click al canal izquierdo
   }
 }
 
@@ -74,7 +76,9 @@ function applyRouting(engine) {
   if (!engine || !engine.ctx) return false;
   const alt = shapeDestination(engine.ctx, getClickAlt());
   routePadsClick(engine, alt);
-  try { window.dispatchEvent(new CustomEvent('livepads:audio-routing', { detail: { alt } })); } catch (_) {}
+  rerouteMainBuses();
+  const split = splitActive(engine.ctx);
+  try { window.dispatchEvent(new CustomEvent('livepads:audio-routing', { detail: { alt, split } })); } catch (_) {}
   return alt;
 }
 
@@ -91,6 +95,14 @@ export async function setOutput(engine, id, label = '') {
   // Otro dispositivo, otros canales: se vuelve a dar forma a la salida y a enrutar el click.
   return applyRouting(engine);
 }
+
+/** Salida dividida: click y guía a la izquierda, el resto a la derecha (un jack estéreo + cable en Y). */
+export function setSplitLR(engine, on) {
+  saveSplitLR(on);
+  applyRouting(engine);
+  return splitActive(engine.ctx);
+}
+export { getSplitLR };
 
 export function setClickAlt(engine, on) {
   try { localStorage.setItem(LS_ALT, on ? '1' : '0'); } catch (_) {}
@@ -109,5 +121,5 @@ export async function applySavedOutput(engine) {
       // Si ya no está (interfaz desenchufada) se queda en la predeterminada, sin borrar la elección.
     } catch (_) {}
   }
-  if (getClickAlt()) applyRouting(engine);
+  if (getClickAlt() || getSplitLR()) applyRouting(engine);
 }

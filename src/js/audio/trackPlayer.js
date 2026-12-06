@@ -20,6 +20,7 @@ import { confirmDialogAsync } from '../ui/dialog.js';
 import { isKeyLinked, setKeyLinked, reconcileLinkedPitch } from '../utils/keyLink.js';
 import { bufferLoudness, gainFor, normalizeOn, autoMasterOn, bufferMaster } from './loudness.js';
 import { mainBusInput } from './mainBus.js';
+import { splitActive, splitLeft } from './splitOut.js';
 import { registerInEarSource } from './inEarMix.js';
 
 // Sin pista cargada la barra se compacta (sin progreso ni tiempos, ver
@@ -190,6 +191,28 @@ function ensureAudioCtx() {
   return audioCtx;
 }
 
+// Salida de la Pista. Normal: al bus principal. Con la salida dividida
+// (audio/splitOut.js) una SECUENCIA ya trae click y guía a la izquierda y la
+// banda a la derecha: la izquierda va al canal del click y la derecha a la mezcla
+// (que sale por la derecha). El original va entero a la mezcla.
+let seqSplit = null;
+function routeTrackOut() {
+  if (!trackMasterGain || !audioCtx) return;
+  try { trackMasterGain.disconnect(); } catch (_) {}
+  if (seqSplit) { try { seqSplit.disconnect(); } catch (_) {} seqSplit = null; }
+  if (splitActive(audioCtx) && currentType === 'sequence') {
+    seqSplit = audioCtx.createChannelSplitter(2);
+    trackMasterGain.connect(seqSplit);
+    seqSplit.connect(splitLeft(audioCtx), 0);
+    seqSplit.connect(mainBusInput(audioCtx), 1);
+  } else {
+    trackMasterGain.connect(mainBusInput(audioCtx));
+  }
+  // Los in-ears (3-4) leen la misma ganancia: se vuelve a registrar tras desconectar.
+  try { registerInEarSource(audioCtx, 'track', trackMasterGain); } catch (_) {}
+}
+if (typeof window !== 'undefined') window.addEventListener('livepads:audio-routing', () => routeTrackOut());
+
 // Inserta makeup → limiter → panner entre la fuente (audio.output) y el destino.
 // audio.output es el nodo de ganancia de PitchAudio; el makeup nivela la Pista
 // con los demás canales y el limiter la protege de saturar. El pan no afecta el
@@ -238,7 +261,7 @@ function connectPanGraph() {
     merge.connect(trackLimiter);
     trackLimiter.connect(pannerNode.input);
     pannerNode.output.connect(trackMasterGain);
-    trackMasterGain.connect(mainBusInput(audioCtx));   // bus principal (audio/mainBus.js)
+    routeTrackOut();   // bus principal (audio/mainBus.js) o salida dividida
     registerInEarSource(audioCtx, 'track', trackMasterGain);   // también a los in-ears (3-4), a su volumen
   } catch (e) {
     console.warn('Track pan graph unavailable:', e);

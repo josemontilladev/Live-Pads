@@ -343,6 +343,7 @@
               </button>
               <div class="vu" id="mx-vu" role="meter" aria-label="Nivel de salida" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" title="Nivel de salida (pista, pads y batería). Rojo «SAT»: la mezcla entra demasiado fuerte y el limitador la está recortando."><i class="vu-fill"></i><i class="vu-peak"></i><b class="vu-sat" hidden>Sat</b></div>
             </div>
+            <button type="button" class="mx-split" id="mx-split-lr" aria-pressed="false" title="Salida dividida para la salida de auriculares con un cable en Y: click y guía por la izquierda (in-ears), toda la música en mono por la derecha (sala)."><span class="mx-split-lr" aria-hidden="true"><i>L</i><i>R</i></span><span class="mx-split-t">Click izq. · Música der.</span></button>
             <button type="button" class="mx-pad-levels" id="mx-pad-levels" aria-pressed="false" title="Mostrar u ocultar el volumen de cada pad de batería">Niveles de pads</button>
             <button type="button" class="mx-collapse" id="mx-collapse" aria-expanded="true" title="Ocultar / mostrar los canales del mezclador (el Maestro sigue a la vista)" aria-label="Ocultar o mostrar el mezclador">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
@@ -808,6 +809,11 @@
               <label class="sb-row audio-out-alt" title="Con una interfaz de 4 o más salidas: el click (metrónomo y pistas de click) y la guía salen por 3-4, y todo lo demás por 1-2.">
                 <span class="audio-out-alt-txt"><b>Click y guía por las salidas 3-4</b><small id="audio-out-hint">Para in-ears: la sala no oye el click.</small></span>
                 <input type="checkbox" class="mo-switch" id="audio-out-alt">
+              </label>
+              <div class="sb-div"></div>
+              <label class="sb-row audio-out-alt" title="Sin interfaz: usa la salida de auriculares con un cable en Y (miniplug estéreo a dos mono) hacia dos canales de la consola.">
+                <span class="audio-out-alt-txt"><b>Salida dividida: click a la izquierda, música a la derecha</b><small id="audio-split-hint">Con un cable en Y a dos canales de la consola: el izquierdo lleva el click y la guía (in-ears) y el derecho toda la música en mono (sala).</small></span>
+                <input type="checkbox" class="mo-switch" id="audio-split-lr">
               </label>
               <div class="inear-mix" id="inear-mix" hidden>
                 <span class="inear-mix-t"><b>Mezcla de los in-ears (3-4)</b><small>Además del click y la guía, lo que la banda quiere oír. La sala no cambia.</small></span>

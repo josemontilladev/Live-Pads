@@ -8,6 +8,8 @@
 // Ajustes → Audio → «Sonido general».
 // ─────────────────────────────────────────────────────────────────────────
 
+import { splitRight, reconnect } from './splitOut.js';
+
 const PREF = 'livepads.mainEq';
 const buses = new WeakMap();
 
@@ -40,7 +42,8 @@ export function mainBusInput(ctx) {
     const high = ctx.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 4000;
     const lim = ctx.createDynamicsCompressor();
     lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
-    input.connect(low); low.connect(high); high.connect(lim); lim.connect(ctx.destination);
+    // Con la salida dividida (audio/splitOut.js) la mezcla va en mono al canal derecho.
+    input.connect(low); low.connect(high); high.connect(lim); lim.connect(splitRight(ctx));
     // Medidor (vúmetro): lee la salida tras el limitador. No va a ningún sitio (solo se mide).
     const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0;
     lim.connect(an);
@@ -52,6 +55,8 @@ export function mainBusInput(ctx) {
   return b.input;
 }
 const allBuses = new Set();
+/** Vuelve a conectar la salida de cada bus (al activar o quitar la salida dividida). */
+export function rerouteMainBuses() { for (const b of allBuses) reconnect(b.lim, b.ctx, splitRight(b.ctx)); }
 
 export function setMainEq(patch) {
   const p = { ...mainEqPrefs(), ...patch };

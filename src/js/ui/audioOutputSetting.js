@@ -1,7 +1,7 @@
 // Ajustes → Audio → «Salida de audio»: elegir el dispositivo y enviar el click y
 // la guía por las salidas 3-4. La lógica vive en audio/audioOutput.js.
 import { q } from '../utils/dom.js';
-import { listOutputs, getSavedOutput, getClickAlt, setOutput, setClickAlt, outputChannels } from '../audio/audioOutput.js';
+import { listOutputs, getSavedOutput, getClickAlt, setOutput, setClickAlt, outputChannels, getSplitLR, setSplitLR } from '../audio/audioOutput.js';
 import { IN_EAR_KINDS, inEarLevels, setInEarLevel } from '../audio/inEarMix.js';
 import { stableAudioOn, setStableAudio, dropoutStats, onDropout } from '../audio/dropoutMonitor.js';
 
@@ -9,10 +9,37 @@ export function initAudioOutputSetting(getEngine) {
   const sel = q('#audio-out-select'), alt = q('#audio-out-alt'), hint = q('#audio-out-hint');
   if (!sel || !alt) return;
 
+  const split = q('#audio-split-lr'), splitHint = q('#audio-split-hint');
+  const SPLIT_HINT = 'Con un cable en Y a dos canales de la consola: el izquierdo lleva el click y la guía (in-ears) y el derecho toda la música en mono (sala).';
+  const paintSplit = (can4) => {
+    if (!split) return;
+    // Con el click por 3-4 (interfaz de 4 salidas) no hace falta dividir.
+    const altOn = can4 && getClickAlt();
+    split.disabled = altOn;
+    split.checked = !altOn && getSplitLR();
+    split.closest('.audio-out-alt')?.classList.toggle('is-disabled', altOn);
+    if (splitHint) splitHint.textContent = altOn ? 'No hace falta: el click ya sale por 3-4.' : SPLIT_HINT;
+    // El mismo ajuste en la cabecera del Mezclador, a mano durante el servicio.
+    if (mxSplit) {
+      const on = !altOn && getSplitLR();
+      mxSplit.setAttribute('aria-pressed', String(on));
+      mxSplit.classList.toggle('is-on', on);
+      mxSplit.disabled = altOn;
+    }
+  };
+  const mxSplit = q('#mx-split-lr');
+  // Cualquier cambio de ruta (Ajustes, Mezclador, otro dispositivo) repinta los dos controles.
+  window.addEventListener('livepads:audio-routing', () => paintAlt());
+  mxSplit?.addEventListener('click', () => {
+    const on = setSplitLR(getEngine(), !getSplitLR());
+    window.showToast?.(on ? 'Salida dividida: click y guía por la izquierda, la música por la derecha.' : 'Salida estéreo normal.', on ? 'success' : 'info');
+    paintAlt();
+  });
   const paintAlt = () => {
     const engine = getEngine();
     const ch = engine && engine.ctx ? outputChannels(engine) : 2;
     const can = ch >= 4;
+    paintSplit(can);
     alt.disabled = !can;
     alt.checked = can && getClickAlt();
     alt.closest('.audio-out-alt')?.classList.toggle('is-disabled', !can);
@@ -43,6 +70,11 @@ export function initAudioOutputSetting(getEngine) {
       window.showToast?.('No se pudo cambiar la salida: ' + ((err && err.message) || err), 'error');
       await fill();
     }
+    paintAlt();
+  });
+  split?.addEventListener('change', () => {
+    const on = setSplitLR(getEngine(), split.checked);
+    window.showToast?.(on ? 'Salida dividida: click y guía por la izquierda, la música por la derecha.' : 'Salida estéreo normal.', on ? 'success' : 'info');
     paintAlt();
   });
   alt.addEventListener('change', () => {
