@@ -2930,6 +2930,63 @@ body[data-workspace="learn"] #track-player-bar {
 }
 @keyframes stemsSpin { to { transform: rotate(360deg); } }
 
+/* ── Importación en segundo plano: aviso flotante abajo a la derecha de Stems (no bloquea la app) ─ */
+.stems-import-pill {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9000;
+  width: 320px;
+  max-width: calc(100vw - 40px);
+  padding: 12px 14px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.stems-import-pill.is-in { opacity: 1; transform: translateY(0); }
+/* Fuera de Stems el aviso se esconde: el progreso va en la pestaña «Stems» (insignia 4/8). */
+body:not([data-workspace="stems"]) .stems-import-pill { display: none; }
+.ws-tab-progress {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 26px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0;
+  text-align: center;
+  border-radius: 999px;
+  color: var(--text);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent) var(--p, 0%), transparent var(--p, 0%)),
+    var(--bg-card);
+  border: 1px solid var(--accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+body[data-workspace="stems"] .ws-tab-progress { display: none; }
+.stems-import-pill[hidden] { display: none; }
+.stems-import-pill-head { display: flex; align-items: center; gap: 10px; }
+.stems-import-pill-spin {
+  width: 16px; height: 16px; flex-shrink: 0;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: stemsSpin 0.7s linear infinite;
+}
+.stems-import-pill-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.stems-import-pill-text b { font-size: 13px; font-weight: 600; color: var(--text); }
+.stems-import-pill-text span { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stems-import-pill .stems-import-cancel { margin-top: 0; padding: 4px 10px; flex-shrink: 0; }
+.stems-import-pill-bar { margin-top: 10px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.stems-import-pill-bar .stems-export-fill { height: 100%; }
+
 /* ── Non-modal separation toast (bottom-right, doesn't block tools) ─ */
 .stems-sep-toast {
   position: fixed;

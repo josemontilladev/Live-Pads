@@ -5,16 +5,38 @@ import { keepLocalAudio } from '../src/js/cloud/songMerge.js';
 
 const voz = [{ id: 'v1', label: '2.ª voz', path: 'livepads://app/Voces/x.m4a' }];
 
-test('conserva las rutas locales y toma las voces de la nube', () => {
-  const r = keepLocalAudio({ sequence: 'L-seq', original: 'L-ori' }, { sequence: 'N-seq', original: 'N-ori', voices: voz });
+test('con cambios míos sin subir conserva mis rutas y toma las voces de la nube', () => {
+  const r = keepLocalAudio({ sequence: 'L-seq', original: 'L-ori' }, { sequence: 'N-seq', original: 'N-ori', voices: voz }, true);
   assert.equal(r.sequence, 'L-seq');
   assert.equal(r.original, 'L-ori');
   assert.deepEqual(r.voices, voz);
 });
 
+test('al día: la secuencia u original nuevos de la nube llegan', () => {
+  const r = keepLocalAudio({ sequence: 'L-seq', original: 'L-ori', pitch: 2 }, { sequence: 'N-seq', original: 'N-ori' });
+  assert.equal(r.sequence, 'N-seq');
+  assert.equal(r.original, 'N-ori');
+  assert.equal(r.pitch, 2);   // lo demás del audio local se conserva
+});
+
+test('caso real: aquí solo había original y en otra PC se añadió la secuencia', () => {
+  const r = keepLocalAudio({ sequence: null, original: 'ori' }, { sequence: 'N-seq', original: 'ori' });
+  assert.equal(r.sequence, 'N-seq');
+  assert.equal(r.original, 'ori');
+  // También con cambios míos sin subir: yo no tenía secuencia, así que llega la de la nube.
+  const d = keepLocalAudio({ sequence: null, original: 'ori' }, { sequence: 'N-seq', original: 'ori' }, true);
+  assert.equal(d.sequence, 'N-seq');
+});
+
+test('una fila de la nube sin secuencia no borra la local', () => {
+  const r = keepLocalAudio({ sequence: 'L-seq', original: null }, { sequence: null, original: 'N-ori' });
+  assert.equal(r.sequence, 'L-seq');
+  assert.equal(r.original, 'N-ori');
+});
+
 test('si la nube ya no trae voces, se quitan las locales (las borró alguien en el móvil)', () => {
   const r = keepLocalAudio({ sequence: 'L-seq', voices: voz }, { sequence: 'N-seq' });
-  assert.equal(r.sequence, 'L-seq');
+  assert.equal(r.sequence, 'N-seq');
   assert.equal('voices' in r, false);
 });
 
@@ -35,7 +57,7 @@ const stA = { id: 'a', name: 'Bajo', url: 'livepads://app/Stems/bajo.mp3' };
 const stB = { id: 'b', name: 'Batería', url: 'livepads://app/Stems/bateria.mp3' };
 
 test('llegan las pistas que otro equipo subió aunque yo tenga secuencia local', () => {
-  const r = keepLocalAudio({ sequence: 'L-seq' }, { sequence: 'N-seq', stems: [stA, stB] });
+  const r = keepLocalAudio({ sequence: 'L-seq' }, { sequence: 'N-seq', stems: [stA, stB] }, true);
   assert.equal(r.sequence, 'L-seq');
   assert.deepEqual(r.stems, [stA, stB]);
 });

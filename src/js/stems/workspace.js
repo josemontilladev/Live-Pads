@@ -340,7 +340,8 @@ export function toggleStemsPlay() {
 // módulo de Stems si está montado, para que un Esc detenga TAMBIÉN la
 // reproducción del timeline, no solo los pads/secuencia.
 export function stemsPanicStop() {
-  try { cancelImport(); } catch (_) {}
+  // Con la importación en segundo plano, un Esc en Pads/Aprender (pánico) no la corta.
+  try { if (inStems()) cancelImport(); } catch (_) {}
   try { if (engine.isCurrentlyPlaying()) engine.stop(); } catch (_) {}
   try { pianoPanic(); } catch (_) {}
 }
@@ -2044,7 +2045,7 @@ export function cancelImport() {
   if (!importInProgress) return false;
   importAbort = true;
   hideImportOverlay();
-  toast('Importación cancelada');
+  toast('Importación cancelada', 'info');
   return true;
 }
 
@@ -2081,6 +2082,7 @@ async function importFiles(fileList) {
     f.type.startsWith('audio/') || /\.(wav|mp3|ogg|aac|m4a|flac)$/i.test(f.name)
   );
   if (!files.length) return;
+  if (importBusy()) return;
   if (!(await confirmMemoryFor(files))) return;
 
   importInProgress = true;
@@ -2149,7 +2151,7 @@ async function importFiles(fileList) {
   // un instante para que un import rápido no sea solo un parpadeo.
   if (!importAbort) {
     await new Promise(r => setTimeout(r, 350));
-    hideImportOverlay();
+    hideImportOverlay({ notify: true });
   }
   // Conservamos lo que SÍ se importó (incluso tras un abort) y lo guardamos.
   refreshTransport();
@@ -2159,30 +2161,41 @@ async function importFiles(fileList) {
   scheduleSave();
 }
 
-// Lightweight overlay that surfaces import progress. Reuses the same
-// export-overlay shell so the styling stays consistent, but lives in
-// its own element so a slow import never blocks an export popup.
-function showImportOverlay(total) {
+// Progreso de importación (y exportación) en un aviso flotante arriba a la derecha que NO
+// bloquea la app: mientras importa se puede pasar a Pads o Aprender y seguir usándolos.
+// Al terminar sale un aviso «Importación lista» con «Ver en Stems» si estás en otra pestaña.
+const IMP = { verb: 'Importando', total: 0, done: 0, active: false, hiddenWork: false };
+const inStems = () => document.body.dataset.workspace === 'stems';
+// ¿Hay una importación/exportación en curso? Las demás esperan (no se pisan las pistas).
+function importBusy() {
+  if (!IMP.active) return false;
+  showToast(`Espera a que termine: ${IMP.verb.toLowerCase()} ${IMP.done} de ${IMP.total}…`, 'info');
+  return true;
+}
+function showImportOverlay(total, { verb = 'Importando' } = {}) {
   let overlay = document.getElementById('stems-import-overlay');
   if (!overlay) {
     overlay = document.createElement('div');
     overlay.id = 'stems-import-overlay';
-    overlay.className = 'stems-export-overlay';
+    overlay.className = 'stems-import-pill';
+    overlay.setAttribute('role', 'status');
     overlay.innerHTML = `
-      <div class="stems-export-panel">
-        <div class="stems-spinner" aria-hidden="true"></div>
-        <h3 id="stems-import-title">Importando stems…</h3>
-        <p id="stems-import-stage" class="stems-export-stage"></p>
-        <div class="stems-export-bar"><div class="stems-export-fill" id="stems-import-fill"></div></div>
-        <button type="button" class="stems-import-cancel" id="stems-import-cancel">Cancelar (Esc)</button>
+      <div class="stems-import-pill-head">
+        <span class="stems-import-pill-spin" aria-hidden="true"></span>
+        <div class="stems-import-pill-text">
+          <b id="stems-import-title">Importando…</b>
+          <span id="stems-import-stage"></span>
+        </div>
+        <button type="button" class="stems-import-cancel" id="stems-import-cancel" title="Cancelar">Cancelar</button>
       </div>
+      <div class="stems-import-pill-bar"><div class="stems-export-fill" id="stems-import-fill"></div></div>
     `;
     overlay.querySelector('#stems-import-cancel').addEventListener('click', () => cancelImport());
-    // Append to body (not .stems-shell) so position:fixed always centres
-    // on the viewport, regardless of any transform on workspace ancestors.
     document.body.appendChild(overlay);
   }
+  Object.assign(IMP, { verb, total, done: 0, active: true, hiddenWork: IMP.hiddenWork || !inStems() });
   overlay.hidden = false;
+  requestAnimationFrame(() => overlay.classList.add('is-in'));
   updateImportOverlay(0, total, '');
 }
 function updateImportOverlay(done, total, name) {
@@ -2190,17 +2203,57 @@ function updateImportOverlay(done, total, name) {
   const stage = document.getElementById('stems-import-stage');
   const title = document.getElementById('stems-import-title');
   if (!fill) return;
-  const pct = total > 0 ? (done / total) * 100 : 0;
-  fill.style.width = `${pct}%`;
+  IMP.done = done; IMP.total = total;
+  if (!inStems()) IMP.hiddenWork = true;   // pistas creadas con Stems oculto: se repintan al volver
+  fill.style.width = `${total > 0 ? (done / total) * 100 : 0}%`;
   if (title) title.textContent = total > 1
-    ? `Importando ${done + (name ? 1 : 0)} de ${total}…`
-    : 'Importando stem…';
+    ? `${IMP.verb} ${Math.min(total, done + (name ? 1 : 0))} de ${total}…`
+    : `${IMP.verb}…`;
   if (stage) stage.textContent = name || (done === total ? 'Listo' : 'Decodificando audio…');
+  paintTabProgress();
 }
-function hideImportOverlay() {
+// Fuera de Stems el aviso no se ve (taparía controles de Pads): el progreso va en la
+// pestaña «Stems» de la cabecera, como una insignia «4/8». Un clic en ella vuelve a Stems.
+function paintTabProgress() {
+  const tab = document.querySelector('.ws-tab[data-workspace="stems"]');
+  if (!tab) return;
+  let b = tab.querySelector('.ws-tab-progress');
+  if (!IMP.active) { b?.remove(); tab.removeAttribute('data-importing'); return; }
+  if (!b) { b = document.createElement('span'); b.className = 'ws-tab-progress'; b.setAttribute('aria-hidden', 'true'); tab.appendChild(b); }
+  tab.setAttribute('data-importing', '');
+  b.textContent = IMP.total > 1 ? `${Math.min(IMP.total, IMP.done + 1)}/${IMP.total}` : '…';
+  b.style.setProperty('--p', `${IMP.total ? Math.round((IMP.done / IMP.total) * 100) : 0}%`);
+  tab.title = `${IMP.verb} ${Math.min(IMP.total, IMP.done + 1)} de ${IMP.total} en Stems…`;
+}
+// notify: aviso de «lista» al terminar (no al cancelar ni en exportaciones, que tienen el suyo).
+function hideImportOverlay({ notify = false } = {}) {
   const overlay = document.getElementById('stems-import-overlay');
-  if (overlay) overlay.hidden = true;
+  const was = IMP.active; IMP.active = false;
+  if (overlay) { overlay.classList.remove('is-in'); overlay.hidden = true; }
+  paintTabProgress();
+  const tab = document.querySelector('.ws-tab[data-workspace="stems"]');
+  if (tab) tab.title = 'Workspace Stems (Tab)';
+  if (!was || !notify || !IMP.done) return;
+  const n = IMP.done, what = n === 1 ? '1 pista' : `${n} pistas`;
+  if (inStems()) showToast(`Importación lista: ${what}`, 'success');
+  else showToast(`Importación lista: ${what} en Stems`, 'success', {
+    ttl: 12000,
+    action: { label: 'Ver en Stems', onClick: () => document.querySelector('.ws-tab[data-workspace="stems"]')?.click() },
+  });
 }
+// Al volver a Stems tras importar con la pestaña oculta: las pistas se crearon sin medidas
+// (ondas, faders y marcadores en blanco) → se repinta todo una vez.
+window.addEventListener('livepads:workspace', (e) => {
+  if (e.detail !== 'stems' || !IMP.hiddenWork || IMP.active) return;
+  IMP.hiddenWork = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    try { refreshTimelineWidth(); } catch (_) {}
+    try { redrawAllWaveforms(); } catch (_) {}
+    try { redrawMarkers(); } catch (_) {}
+    try { repaintAllFaders(); } catch (_) {}
+    try { refreshTransport(); } catch (_) {}
+  }));
+});
 
 // Overlay de "Cargando proyecto…" al reabrir/refrescar con un proyecto guardado.
 // Mismo shell visual que el de importar, con su propio texto y progreso por pista.
@@ -3162,6 +3215,7 @@ async function importReaperSession() {
   const ok = new Set(ses.files.filter((f) => f.ok).map((f) => f.ref));
   const usable = list.filter((t) => ok.has(t.file));
   if (!usable.length) { api.rppClose?.(); showToast(`«${ses.name}»: no se encontró ningún audio de la sesión (ni junto al .rpp ni en Audio/ o Media/).`, 'error'); return; }
+  if (importBusy()) { api.rppClose?.(); return; }
   if (engine.getTracks().length > 0 || markers.length) {
     const yes = await confirmDialogAsync({
       title: 'Importar sesión de REAPER',
@@ -3204,7 +3258,7 @@ async function importReaperSession() {
   }
   api.rppClose?.();
   await new Promise((r) => setTimeout(r, 250));
-  hideImportOverlay();
+  hideImportOverlay({ notify: true });
   if (!loaded) return;
   // Tempo, compás y marcadores de la sesión.
   bpm = Math.round(parsed.bpm); bpmFloat = parsed.bpm;
@@ -4039,10 +4093,8 @@ async function exportTracksZip() {
   const tracks = engine.getTracks().filter(t => engine.getTrackBuffer(t.id));
   if (!tracks.length) { showToast('No hay pistas para exportar.', 'info'); return; }
   if (!window.electronAPI?.saveZipFile) { showToast('Esta versión de la app no puede guardar ZIP.', 'error'); return; }
-  showImportOverlay(tracks.length);
-  const titleEl = document.getElementById('stems-import-title');
-  const prev = titleEl ? titleEl.textContent : '';
-  if (titleEl) titleEl.textContent = 'Exportando pistas…';
+  if (importBusy()) return;
+  showImportOverlay(tracks.length, { verb: 'Exportando' });
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   try {
     const zip = createZip();
@@ -4065,7 +4117,6 @@ async function exportTracksZip() {
     toast('No se pudieron exportar las pistas: ' + (e.message || e));
   } finally {
     hideImportOverlay();
-    if (titleEl) titleEl.textContent = prev || 'Importando stems…';
   }
 }
 
@@ -7759,6 +7810,7 @@ function watchSidePanels(setlist, toggleSetlist) {
 
 async function loadSongStemsIntoTimeline(song, stems) {
   if (!stems || !stems.length) return;
+  if (importBusy()) return;
   if (engine.getTracks().length > 0) {
     const ok = await confirmDialogAsync({
       title: 'Practicar con pistas',
@@ -7795,7 +7847,7 @@ async function loadSongStemsIntoTimeline(song, stems) {
     updateImportOverlay(done, stems.length, '');
   }
   await new Promise(r => setTimeout(r, 250));
-  hideImportOverlay();
+  hideImportOverlay({ notify: !inStems() });
   if (!loaded) return;
   projectName = song.title || 'Mi proyecto';
   const nameInput = document.getElementById('stems-project-name');
@@ -7806,6 +7858,8 @@ async function loadSongStemsIntoTimeline(song, stems) {
   requestAnimationFrame(repaintAllFaders);
   scheduleSave();
   engine.seek(0);
+  // Si te fuiste a Pads o Aprender mientras cargaba, no arranca a sonar encima de lo que estés haciendo.
+  if (!inStems()) return;
   engine.play();
   showToast(`▶ ${loaded} ${loaded === 1 ? 'pista' : 'pistas'} de «${song.title}». Usa M/S en cada una para practicar.`, 'success');
 }
@@ -7829,7 +7883,8 @@ async function saveTimelineAsSongStems() {
     });
     if (replace) song.audio.stems = [];
   }
-  showImportOverlay(tracks.length);
+  if (importBusy()) return;
+  showImportOverlay(tracks.length, { verb: 'Guardando' });
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   let done = 0, saved = 0;
   for (const t of tracks) {
@@ -7893,6 +7948,7 @@ async function loadSongAudioIntoTimeline(song, types, { append = false } = {}) {
   const list = (Array.isArray(types) ? types : [types]).filter(k => song?.audio?.[k]);
   if (!list.length) { showToast('Esa canción no tiene ese audio asignado.', 'info'); return; }
   const what = list.map(k => SONG_AUDIO_LABEL[k]).join(' + ');
+  if (importBusy()) return;
 
   if (!append && engine.getTracks().length > 0) {
     const ok = await confirmDialogAsync({
@@ -7927,11 +7983,11 @@ async function loadSongAudioIntoTimeline(song, types, { append = false } = {}) {
     }
     updateImportOverlay(list.length, list.length, '');
     await new Promise(r => setTimeout(r, 250));
-    hideImportOverlay();
+    hideImportOverlay({ notify: !inStems() });
     refreshTransport();
     scheduleSave();
     if (list.length > 1 || append) showToast('Las dos versiones van en pistas separadas: usa S (solo) y M (silenciar) en cada una para comparar.', 'info');
-    if (!append) { engine.seek(0); resumeAutoFollow(); engine.play(); }
+    if (!append) { engine.seek(0); resumeAutoFollow(); if (inStems()) engine.play(); }
   } catch (err) {
     hideImportOverlay();
     console.error('No se pudo cargar el audio de la canción', err);

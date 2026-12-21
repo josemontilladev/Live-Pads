@@ -1607,7 +1607,43 @@ function bindRestOfApp() {
   // falla: antes un fallo (sin red, sesión caducada) dejaba el cambio solo en
   // este equipo hasta la siguiente edición.
   let cloudRetryTimer = null, cloudRetryDelay = 30000;
+  // ── Subida de ARCHIVOS (audio + carátulas), aparte de la de canciones ──
+  // Antes iba pegada a la subida de canciones: si esa fallaba (sin red, conflicto)
+  // o se cerraba la app a media subida, la secuencia se quedaba solo en este equipo
+  // y las demás PCs nunca la recibían (la tarjeta salía sin secuencia). Ahora tiene
+  // sus propios reintentos y se repasa al arrancar y tras cada bajada.
+  let fileUpTimer = null, fileUpRunning = false, fileUpAgain = false, fileUpDelay = 30000, lastFileUp = 0;
+  function scheduleFileUpload(wait = 3000) {
+    if (fileUpRunning) { fileUpAgain = true; return; }
+    if (fileUpTimer) clearTimeout(fileUpTimer);
+    fileUpTimer = setTimeout(runFileUpload, wait);
+  }
+  async function runFileUpload() {
+    fileUpTimer = null; fileUpRunning = true; lastFileUp = Date.now();
+    let retry = false;
+    try {
+      const { subirBiblioteca } = await import('./cloud/fileSync.js');
+      const f = await subirBiblioteca();
+      if (f && f.uploaded > 0) showToast(`${f.uploaded === 1 ? '1 audio subido' : `${f.uploaded} audios subidos`} a la nube: ya llegan a tus otros equipos.`, 'success');
+      // Nube llena: no se insiste (ya se avisó). Otros fallos (red, corte): se reintenta.
+      if (f && f.failed > 0 && !f.quotaFull) retry = true;
+    } catch (fe) {
+      const msg = String(fe && fe.message || '');
+      if (!/Inicia sesión|librería activa/i.test(msg)) retry = true;   // sin sesión: nada que subir
+      try { console.warn('[LivePads] subida de audio falló:', msg); } catch (_) {}
+    } finally {
+      fileUpRunning = false;
+    }
+    if (fileUpAgain) { fileUpAgain = false; fileUpDelay = 30000; scheduleFileUpload(1000); return; }
+    if (retry) { scheduleFileUpload(fileUpDelay); fileUpDelay = Math.min(fileUpDelay * 2, 300000); }
+    else fileUpDelay = 30000;
+  }
+  // Tras cada bajada de la nube (también la del arranque): ¿quedó algo sin subir? Cada 3 min como mucho.
+  window.addEventListener('livepads:library-synced', () => { if (Date.now() - lastFileUp > 180000 && !fileUpTimer) scheduleFileUpload(5000); });
+
   function scheduleCloudAutoSync() {
+    // Los audios suben por su cuenta (aunque falle la subida de canciones).
+    scheduleFileUpload(2500);
     if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
     if (cloudRetryTimer) { clearTimeout(cloudRetryTimer); cloudRetryTimer = null; }
     cloudSyncTimer = setTimeout(async () => {
@@ -1618,18 +1654,6 @@ function bindRestOfApp() {
         cloudRetryDelay = 30000;   // subió bien: el próximo fallo vuelve a esperar poco
         if (r && r.created > 0) {
           showToast(`${r.created} canción(es) sincronizada(s) con la nube.`, 'success');
-        }
-        // Y sube los ARCHIVOS que falten (audio + carátulas). Sin esto, una
-        // canción nueva llegaba a la nube pero su audio NO, y las apps web no
-        // tenían nada que descargar. Solo sube lo que falta (idempotente).
-        try {
-          const { subirBiblioteca } = await import('./cloud/fileSync.js');
-          const f = await subirBiblioteca();
-          if (f && f.uploaded > 0) {
-            showToast(`${f.uploaded} archivo(s) de audio subidos a la nube.`, 'success');
-          }
-        } catch (fe) {
-          try { console.warn('[LivePads] auto-subida de audio falló:', fe && fe.message); } catch (_) {}
         }
       } catch (e) {
         // Sin sesión/red se reintenta en el próximo cambio — pero DEJAR RASTRO:
@@ -1655,7 +1679,7 @@ function bindRestOfApp() {
     } catch (_) {}
   }
   window.addEventListener('livepads:library-synced', pushIfPending);
-  window.addEventListener('online', () => { cloudRetryDelay = 30000; scheduleCloudAutoSync(); });
+  window.addEventListener('online', () => { cloudRetryDelay = 30000; fileUpDelay = 30000; scheduleCloudAutoSync(); });
   // Señal genérica "cambió data de canciones, sincronizá" — NO re-renderiza la
   // lista (a diferencia de songs-changed), para editar metadatos/letra sin
   // reconstruir la vista en cada cambio. La disparan giList al guardar una
@@ -1862,6 +1886,8 @@ function applyWorkspace(name, { smooth = false } = {}) {
   if (stems) stems.classList.remove('ws-entering');
 
   document.body.dataset.workspace = valid;
+  // Stems escucha esto para repintar lo que se importó con la pestaña oculta.
+  try { window.dispatchEvent(new CustomEvent('livepads:workspace', { detail: valid })); } catch (_) {}
   // El piano de Pads no aplica en Stems (que tiene el suyo) → cerrarlo al cambiar.
   if (valid === 'stems' && isPadsPianoOpen()) closePadsPiano();
   // Switch the active MIDI map so Pads and Stems use fully independent

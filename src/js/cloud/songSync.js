@@ -443,6 +443,22 @@ async function pushSongsToLibraryCore(allSongs, libId, { force = false } = {}) {
 // Devuelve { added, refreshed, linked, byOthers } donde `byOthers` es la lista
 // de cambios hechos por OTRO miembro (no yo), para el aviso al equipo:
 //   byOthers = [{ title, byName }]
+// Rellena la secuencia / el original que la nube tiene y esta copia no (sin pisar
+// nada que ya haya aquí). Si la canción estaba al día, se vuelve a sellar para que
+// no cuente como «cambio sin subir». Devuelve true si cambió algo.
+function fillMissingAudio(existing, incoming) {
+  const inc = incoming && incoming.audio;
+  if (!inc) return false;
+  const loc = existing.audio || {};
+  const add = {};
+  for (const k of ['sequence', 'original']) if (inc[k] && !loc[k]) add[k] = inc[k];
+  if (!Object.keys(add).length) return false;
+  const wasClean = !isDirty(existing);
+  existing.audio = { ...loc, ...add };
+  if (wasClean) seal(existing);
+  return true;
+}
+
 export async function pullLibrarySongs(opts = {}) {
   const protectIds = opts.protectIds instanceof Set ? opts.protectIds : null;
   const myId = (getUser() || {}).id || null;
@@ -516,7 +532,13 @@ export async function pullLibrarySongs(opts = {}) {
       if (protectIds && protectIds.has(row.id)) continue;
       // Solo aplicamos si la nube trae algo MÁS NUEVO. Así el poller periódico
       // no re-renderiza ni reescribe a disco cuando no hay cambios.
-      if (!isNewer(incoming, existing)) continue;
+      if (!isNewer(incoming, existing)) {
+        // Reparación: hasta la 1.0.340, con tener aquí el original se descartaba la
+        // secuencia que otro equipo añadía (y al revés). La nube no trae nada más
+        // nuevo, así que no se volvería a aplicar: se rellena lo que falte aquí.
+        if (fillMissingAudio(existing, incoming)) refreshed++;
+        continue;
+      }
       // ¿Tengo ediciones locales sin subir? Con firma sellada es exacto. SIN
       // firma (canción importada, creada offline o venida de un JSON viejo) el
       // antiguo isDirty devolvía false y la nube la pisaba EN SILENCIO — una de

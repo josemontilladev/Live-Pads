@@ -1599,14 +1599,18 @@ ipcMain.handle('r2-upload-file', async (_e, { url, relPath }) => {
   if (dest.protocol !== 'https:' || !dest.hostname.endsWith('.r2.cloudflarestorage.com')) throw new Error('Destino de subida no permitido');
   const abs = libraryRelToAbs(relPath);
   if (!abs) throw new Error('Ruta no permitida: ' + relPath);
-  const st = fs.statSync(abs);
-  const body = fs.readFileSync(abs);
+  const st = await fs.promises.stat(abs);
+  // Lectura sin bloquear: con secuencias grandes, readFileSync congelaba la app (y el MIDI) un momento.
+  const body = await fs.promises.readFile(abs);
   const ext = path.extname(abs).toLowerCase();
   const contentType = CONTENT_TYPES[ext] || 'application/octet-stream';
+  // Tiempo límite generoso (~1 min por cada 10 MB, mínimo 2 min): una conexión colgada no deja
+  // la subida atascada para siempre; se corta y se reintenta más tarde.
   const res = await fetch(url, {
     method: 'PUT',
     headers: { 'Content-Type': contentType, 'Content-Length': String(st.size) },
     body,
+    signal: AbortSignal.timeout(Math.max(120000, Math.ceil(st.size / 10485760) * 60000)),
   });
   if (!res.ok) {
     const t = await res.text().catch(() => '');
@@ -1622,15 +1626,15 @@ ipcMain.handle('r2-download-file', async (_e, { url, relPath }) => {
   const abs = libraryRelToAbs(relPath);
   if (!abs) throw new Error('Ruta no permitida: ' + relPath);
   if (!isR2Url(url)) throw new Error('Origen de descarga no permitido');
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(15 * 60000) });
   if (!res.ok) {
     throw new Error(`R2 rechazó la descarga (${res.status})`);
   }
   const buf = Buffer.from(await res.arrayBuffer());
-  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  await fs.promises.mkdir(path.dirname(abs), { recursive: true });
   const tmp = abs + '.livepads-tmp';
-  fs.writeFileSync(tmp, buf);
-  fs.renameSync(tmp, abs);
+  await fs.promises.writeFile(tmp, buf);
+  await fs.promises.rename(tmp, abs);
   return { size: buf.length };
 });
 

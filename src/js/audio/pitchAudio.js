@@ -27,6 +27,27 @@ import { SoundTouchNode } from '../../vendor/soundtouch-worklet/SoundTouchNode.j
 // mismo sitio que el procesador de siempre (source → procesador → volumen), así la
 // posición, los bucles y el final no cambian. Si no carga, se usa SoundTouch.
 // Ajustes → Audio → «Cambio de tono de alta calidad» (activado por defecto).
+// Baja de la nube un audio de la biblioteca que falta aquí. true si ya está en disco.
+const _cloudFetching = new Map();   // ruta → promesa (dos aperturas seguidas no lo bajan dos veces)
+async function fetchFromCloud(url) {
+  try {
+    const { urlToRelPath, bajarRutas } = await import('../cloud/fileSync.js');
+    const rel = urlToRelPath(url);
+    if (!rel) return false;
+    if (!_cloudFetching.has(rel)) {
+      const name = rel.split('/').pop().replace(/__[a-f0-9]{6,}(?=\.)/i, '');
+      window.showToast?.(`Bajando «${name}» de la nube…`, 'info');
+      _cloudFetching.set(rel, bajarRutas([rel]).finally(() => _cloudFetching.delete(rel)));
+    }
+    const r = await _cloudFetching.get(rel);
+    if (r && r.downloaded) return true;
+    window.showToast?.('Ese audio todavía no está en la nube: ábrelo en el equipo donde lo cargaste para que se suba.', 'warning', { ttl: 9000 });
+    return false;
+  } catch (_) {
+    return false;   // sin sesión o sin red: el error original llega a quien abrió la pista
+  }
+}
+
 // Lectura + decodificación de un archivo de audio (lo más lento de abrir una pista).
 async function readAndDecode(ctx, url) {
   const isLocal = /^(livepads:|file:)/i.test(url) || /^[a-zA-Z]:\\/.test(url);
@@ -36,7 +57,14 @@ async function readAndDecode(ctx, url) {
   // el ArrayBuffer crudo (rápido y confiable). Para http(s)/blob seguimos
   // con fetch normal.
   if (isLocal && window.electronAPI && typeof window.electronAPI.readAudioFile === 'function') {
-    arr = await window.electronAPI.readAudioFile(url);
+    try {
+      arr = await window.electronAPI.readAudioFile(url);
+    } catch (err) {
+      // El audio aún no está en este equipo (lo subió otra PC y la bajada automática
+      // todavía no llegó a él): se baja YA de la nube, con prioridad, y se abre.
+      if (!/no encontrado|ENOENT/i.test(String(err && err.message)) || !(await fetchFromCloud(url))) throw err;
+      arr = await window.electronAPI.readAudioFile(url);
+    }
   } else {
     const res = await fetch(url);
     if (!res.ok) throw new Error('HTTP ' + res.status);

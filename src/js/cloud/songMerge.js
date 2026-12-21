@@ -68,8 +68,12 @@ export function mergeSong(base, mine, theirs) {
   return { fields, conflicts };
 }
 
-// Al aplicar una fila de la nube, este equipo conserva SUS rutas de secuencia y
-// original (pueden ser locales y aún no subidas). Pero las VOCES de referencia
+// Al aplicar una fila de la nube, la secuencia y el original se deciden CADA UNO
+// por su lado: si la nube trae uno nuevo, llega (antes, con tener aquí solo el
+// original, se descartaba la secuencia que otro equipo había añadido y la tarjeta
+// salía sin secuencia; al subir después, se borraba para todos). Se conserva el
+// local solo si es un cambio mío sin subir, o si la nube no trae ese audio (nunca
+// se borra por omisión). Las VOCES de referencia
 // (audio.voices: 2.ª, 3.ª voz… grabadas desde GI App) solo se editan en el móvil:
 // las de la nube mandan siempre. Antes se descartaban con el resto del audio de la
 // nube y, al subir después cualquier cambio de esa canción, se borraban para todos.
@@ -84,6 +88,12 @@ export function keepLocalAudio(localAudio, incomingAudio, localDirty = false) {
     return out;
   }
   const out = { ...localAudio };
+  for (const k of ['sequence', 'original']) {
+    const inc = incomingAudio ? incomingAudio[k] : null;
+    if (!inc || inc === out[k]) continue;      // la nube no lo trae: se queda el local
+    if (localDirty && out[k]) continue;         // cambio mío aún sin subir: manda el mío
+    out[k] = inc;
+  }
   const voices = incomingAudio && Array.isArray(incomingAudio.voices) ? incomingAudio.voices : null;
   if (voices && voices.length) out.voices = voices; else delete out.voices;
   if (stems !== undefined) { if (stems) out.stems = stems; else delete out.stems; }
